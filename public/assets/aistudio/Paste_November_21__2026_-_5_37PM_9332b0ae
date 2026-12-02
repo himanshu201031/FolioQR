@@ -1,0 +1,492 @@
+Dynamic QR Code & Ready-to-Print Platform
+Project specification / PRD
+Status: Consolidated proposal
+Product type: Web-based QR management SaaS
+Primary modules: Google Reviews QR, Social Media QR, Custom URL QR
+Recommended stack: Next.js + TypeScript + Tailwind CSS + Supabase (Auth + PostgreSQL + Storage) + Vercel
+1. Product overview
+Build a web platform where an administrator and registered customers can create unique dynamic QR codes, place each QR code automatically into a selected print design, and download the result as a print-ready PDF or high-resolution image.
+
+Every QR code contains a permanent URL on the platform's domain, for example:
+
+https://yourdomain.com/q/A8F2K9
+
+The QR image does not contain the final Google Review, Instagram, menu, or website URL. It contains only the permanent platform URL. The platform looks up the current approved destination in the database and redirects the scanner there.
+
+The product has three primary QR categories:
+1. Google Reviews QR Codes — sends scanners to a business's Google Review page.
+2. Social Media QR Codes — sends scanners to one selected social profile or channel, such as Instagram, Facebook, YouTube, or LinkedIn.
+3. Custom URL QR Codes — sends scanners to any supported HTTPS destination, such as a restaurant menu, digital menu, website, booking page, product catalogue, or event page.
+All three categories use the same QR generation, permanent URL, first-time configuration, redirect, security, analytics, and print-export systems. Only the category-specific form, validation, copy, and visual templates change.
+2. Main product goals
+- Generate unique, non-guessable QR codes individually or in bulk.
+- Keep the QR URL permanent, even when its destination changes.
+- Make the first-time destination setup simple on a mobile phone.
+- Lock the destination after the first successful save.
+- Allow only the administrator to change a saved destination.
+- Generate polished print designs automatically, without requiring users to use a separate design tool.
+- Support individual downloads and A4 print sheets.
+- Give the administrator control over users, codes, templates, batches, status, and audit history.
+- Keep the first release focused and reliable rather than adding too many advanced features.
+3. Roles and permissions
+3.1 Super Admin
+There should be one initial Super Admin account. It is provisioned securely by the developer or through a one-time server-side setup process. Public registration must never be able to assign the Admin role.
+
+The Admin can:
+- View all users and all QR codes.
+- Create individual or bulk QR code batches in all three categories.
+- Assign generated QR codes to a customer account, where required.
+- Select and manage print templates.
+- View first-time setup status and destination details.
+- Change any saved destination URL.
+- Disable and reactivate QR codes.
+- Reissue or revoke an unused activation credential.
+- View scan totals and audit history.
+- Review who changed a destination and when.
+3.2 Registered Customer / User
+A registered customer can:
+- Sign up and sign in.
+- Generate QR codes if customer self-service generation is enabled, or access QR codes assigned by the Admin.
+- See their own QR codes and their setup status.
+- Complete the first-time destination setup for an eligible code.
+- Choose a print template and download allowed print files.
+- View basic scan totals for their own codes, if analytics are enabled.
+A customer cannot:
+- Change a destination after its first successful save.
+- Change the QR category after the code is created.
+- Access another customer's QR codes.
+- Disable, reactivate, or delete a code unless the Admin explicitly grants such a permission in a future version.
+- Access Admin pages or Admin APIs.
+3.3 Public Scanner
+A public scanner is anyone who scans an already configured QR code. They do not need an account. They are redirected directly to the stored destination.
+
+A public scanner must not be able to claim an unconfigured QR code merely by being the first person to scan it. See the activation protection in Section 6.
+4. Admin dashboard layout
+The Admin dashboard should have a common overview and three separate QR management sections.
+4.1 Overview
+Suggested summary cards:
+- Total QR codes.
+- Active QR codes.
+- Not-yet-configured QR codes.
+- Disabled QR codes.
+- Total scans in the selected period.
+- Total registered customers.
+Show recent QR generations, recent destination changes, and recent activations. Keep the overview useful and uncluttered.
+4.2 Section 1 — Google Reviews QR Codes
+Purpose: create and manage QR codes that redirect to a Google Review page.
+
+Admin actions:
+- Generate one QR code or a batch.
+- Choose a Google Reviews print template.
+- Assign codes to a customer, batch, or order reference.
+- Preview and download print assets.
+- See whether each code is unconfigured, active, or disabled.
+- Edit the saved Google Review URL.
+- Disable or reactivate a code.
+Suggested first-time setup fields:
+- Business name (optional or required by product decision).
+- Google Review URL (required).
+- Optional business logo for the print design.
+- One-time activation credential or authenticated ownership check.
+Template copy examples: “Review us on Google”, “Share your experience”, and “Scan to leave a review”. Do not promise that a QR code guarantees better rankings or more reviews.
+4.3 Section 2 — Social Media QR Codes
+Purpose: create one dynamic QR code per social destination.
+
+Supported providers for the first release:
+- Instagram
+- Facebook
+- YouTube
+- LinkedIn
+- WhatsApp (only valid supported link formats)
+- TikTok
+- X
+- Other social profile URL
+Each QR code should point to one destination in the MVP. For example, an Instagram QR goes to one Instagram profile. Do not make the first release a multi-link landing page unless that becomes a separate product feature.
+
+Suggested first-time setup fields:
+- Platform selection.
+- Profile or channel URL.
+- Optional account display name.
+- Optional logo or brand mark for the print design.
+- One-time activation credential or authenticated ownership check.
+The category can use platform-specific print templates, but all QR images still encode the same permanent /q/{code} format.
+4.4 Section 3 — Custom URL QR Codes
+Purpose: send scanners to any supported web destination.
+
+Use cases:
+- Restaurant menu or digital menu.
+- Website or landing page.
+- Booking or appointment page.
+- Product catalogue.
+- Event information page.
+- PDF menu hosted online.
+- Other business or campaign URLs.
+Suggested first-time setup fields:
+- Link title or purpose (optional; e.g. “Dinner Menu”).
+- Destination URL (required).
+- Optional business or product name.
+- Optional logo for the template.
+- One-time activation credential or authenticated ownership check.
+For the MVP, accept HTTPS web URLs. Add direct PDF upload and managed file hosting as a later feature if menu customers need to upload files rather than provide a link.
+4.5 Other Admin navigation
+Recommended navigation:
+- Overview
+- Google Reviews QR Codes
+- Social Media QR Codes
+- Custom URL QR Codes
+- QR Batches / Inventory
+- Customers / Users
+- Print Templates
+- Audit Logs
+- Settings
+The three category sections should have consistent tables and actions, while showing category-specific columns and filters.
+5. Customer dashboard
+The customer dashboard should remain simpler than the Admin dashboard.
+
+Suggested pages:
+- Overview: own QR totals and recent activity.
+- My QR Codes: list of codes assigned to or created by the user.
+- Create QR Code: choose Google Reviews, Social Media, or Custom URL if self-service creation is allowed.
+- QR Details: permanent QR URL, category, current destination (after configuration), status, created date, and download actions.
+- Print: choose an available template, preview, and download PDF/PNG.
+- Profile: account information and password/security settings.
+The destination field should be read-only after successful first-time setup. Make the lock explicit in the UI: “Destination locked. Contact the administrator for changes.”
+6. First-scan configuration and activation flow
+6.1 Required flow
+1. A QR code is generated with a unique public code, for example A8F2K9.
+2. The system creates its permanent scan URL, such as https://yourdomain.com/q/A8F2K9.
+3. The QR URL is inserted into a selected print template.
+4. The customer scans the QR for the first time.
+5. If the code is not configured, the platform displays a mobile-friendly setup page with the correct category form.
+6. The intended customer chooses or confirms the destination and submits it.
+7. The server validates the destination and performs a one-time, atomic save.
+8. The destination becomes locked for the customer.
+9. All later scans redirect directly to the stored destination.
+10. Only the Admin can edit that saved destination later.
+6.2 Important security recommendation: prevent first-scan hijacking
+If anyone can scan a public, unconfigured QR code and submit the first URL without verification, a stranger could claim the QR before the real customer. This is a serious product risk, especially for printed products sold to businesses.
+
+Recommended solution: use a separate one-time activation code supplied to the intended customer with the QR product. The public QR URL and activation code must be different values.
+- The printed QR carries only the permanent public URL.
+- The customer receives the activation code separately, for example on an insert inside the package, through an authenticated customer dashboard, or through an order confirmation.
+- On the first-scan setup page, the customer enters the activation code before saving the destination.
+- Store only a secure hash of the activation code, not the raw code.
+- Consume the activation code in the same database transaction that saves the first destination.
+- Make the activation code single-use, rate-limited, and optionally expiry-limited.
+Alternative: require the customer to sign in and verify that the QR code is assigned to their account. This is appropriate when codes are distributed digitally or assigned through a customer dashboard.
+
+Do not put the activation secret inside the QR URL, in a query parameter, or in the public print artwork.
+6.3 First-save locking
+The backend must enforce the lock, not just the frontend. The first successful configuration should win. If two requests arrive at nearly the same time, only one may save a destination.
+
+Use a database transaction or conditional update that only succeeds while the code is still unconfigured and has no destination. If another request has already configured it, return a clear “This QR code has already been configured” result.
+6.4 Suggested QR states
+- unconfigured — generated, but no destination has been saved.
+- active — destination saved; public scans redirect to it.
+- disabled — Admin has disabled it; public scans show a neutral unavailable page.
+- archived — optional later state for inventory that should no longer be used.
+Keep activation credential state separate from QR status. A code can be unconfigured with a valid, expired, or revoked activation credential.
+7. Public QR scanning behavior
+The permanent resolver route is /q/[code].
+
+Expected behavior:
+Code condition	Public behavior
+Unknown code	Show a branded “QR code not found” page / 404
+Unconfigured code	Show the category-specific setup/activation page; do not redirect
+Active code	Redirect to the stored destination URL
+Disabled code	Show a neutral “This QR code is currently unavailable” page
+Archived code	Show an unavailable page or 404, based on product policy
+
+
+Important implementation rules:
+- Look up the destination from the database using the public code.
+- Never accept a destination URL from a query string or client-side request as the redirect target.
+- Use a temporary redirect for the dynamic destination so an Admin's later destination update is respected by scanners and browsers. Avoid permanent browser-cached redirects.
+- Validate and normalize URLs before saving.
+- Keep the resolver fast because it is used on every scan.
+- Do not require a login for scans of active QR codes.
+8. QR generation and print workflow
+8.1 QR generation
+Each code should have:
+- A random, non-sequential public code with sufficient entropy.
+- A permanent scan URL.
+- A QR category.
+- A status.
+- An owner or assigned customer, where applicable.
+- Creation metadata and batch reference.
+Do not use incremental IDs such as /q/1001 as public codes. Use cryptographically secure random values and enforce a unique database constraint. Check collisions and retry generation if necessary.
+8.2 Ready-to-print templates
+When a QR code is generated, offer a template selector. After selection, automatically place the generated QR image in the template's predefined QR area.
+
+Recommended initial templates:
+- Square sticker.
+- Counter display card.
+- Table-top tent card.
+- Business card-sized design.
+- A6 poster.
+- A4 sheet containing multiple copies or different QR codes.
+Make different design families for Google Reviews, Social Media, and Custom URL, but reuse the same rendering system.
+8.3 Template configuration
+Each template should define:
+- Template ID and category compatibility.
+- Physical width and height (for example, millimetres).
+- Background/design asset.
+- QR placement rectangle: x, y, width, and height.
+- Optional title, subtitle, logo, and CTA placement.
+- Safe margins and bleed settings where needed.
+- Export format settings.
+The Admin should manage and publish templates. Customers can choose among published templates. A later visual editor may allow text/color/logo changes, but is not required for MVP.
+8.4 Download formats
+MVP downloads:
+- Print-ready PDF with defined physical dimensions.
+- High-resolution PNG for simple printing and digital sharing.
+- SVG QR asset or vector PDF where supported, to keep the QR sharp at different sizes.
+Print quality rules:
+- Maintain a clear quiet zone around the QR modules (commonly at least four modules).
+- Use strong contrast, preferably dark modules on a light background.
+- Do not place patterns, text, or logos over the QR modules.
+- Keep the QR large enough for the intended scan distance.
+- If a center logo is supported, use high error correction and test the final output on real devices.
+- Include bleed and crop marks only for templates intended for commercial print shops.
+- Provide a print preview with actual dimensions.
+- Test each template at its final print size before publishing it.
+8.5 Bulk generation and A4 sheets
+Admin should be able to generate a batch, for example 50 or 100 unique codes, select a template, and export:
+- A ZIP file of individual PNG/PDF files.
+- An A4 PDF sheet containing multiple QR designs.
+- A CSV inventory containing the public code, category, status, batch ID, and customer assignment (do not include activation secrets in the CSV).
+For bulk print workflows, show the number of codes generated and successfully exported. Provide a way to test sample codes before printing the entire batch.
+9. Database design proposal
+Use PostgreSQL. The following is a logical schema; exact names and types can be finalized during implementation.
+9.1 profiles
+- id — same ID as the authentication user.
+- email — account email.
+- display_name — optional name.
+- role — admin or customer.
+- created_at, updated_at.
+Only a trusted server-side process can create or promote an Admin. Add a database constraint or protected provisioning procedure so there can be only one active Super Admin if that is a firm product rule.
+9.2 qr_codes
+- id — internal UUID primary key.
+- public_code — unique random code used in /q/[code].
+- category — google_review, social_media, or custom_url.
+- platform — optional provider such as instagram, facebook, youtube, linkedin, whatsapp, tiktok, x, or other.
+- owner_id — customer profile ID, nullable for unassigned inventory.
+- created_by — admin or customer profile ID.
+- batch_id — optional batch reference.
+- status — unconfigured, active, disabled, or archived.
+- destination_url — nullable until configured.
+- destination_label — optional name such as “Main Menu”.
+- configured_by — customer/profile ID where appropriate.
+- configured_at — timestamp of first configuration.
+- created_at, updated_at.
+9.3 activation_credentials
+- id — UUID.
+- qr_code_id — related QR code.
+- secret_hash — hash of the one-time activation secret.
+- expires_at — optional expiry.
+- used_at — nullable timestamp.
+- revoked_at — nullable timestamp.
+- created_at.
+Never return the stored hash or raw activation secret to a public client.
+9.4 qr_batches
+- id.
+- name or batch_reference.
+- category.
+- quantity_requested and quantity_created.
+- created_by.
+- created_at.
+- Optional order/customer reference.
+9.5 qr_templates
+- id.
+- name.
+- category or compatible categories.
+- template_asset_path or design configuration.
+- width_mm, height_mm.
+- qr_x, qr_y, qr_width, qr_height.
+- is_published.
+- created_by, created_at, updated_at.
+9.6 destination_change_logs
+- id.
+- qr_code_id.
+- changed_by_admin_id.
+- old_destination_url.
+- new_destination_url.
+- reason (recommended).
+- created_at.
+9.7 qr_scan_events (optional for MVP, recommended after core resolver works)
+- id.
+- qr_code_id.
+- scanned_at.
+- referrer or device category only if genuinely useful and privacy-reviewed.
+Avoid collecting precise location, full IP addresses, or unnecessary personal data. Start with aggregate scan counts by date and QR code.
+9.8 audit_logs
+- id.
+- actor_id.
+- action.
+- target_type.
+- target_id.
+- metadata (safe, non-secret metadata only).
+- created_at.
+Record sensitive admin operations such as destination edits, disable/reactivate, user role changes, and activation credential reissue. Never put passwords, activation secrets, session tokens, or other secrets in logs.
+10. Suggested application routes
+Public routes
+- / — marketing homepage.
+- /q/[code] — permanent QR resolver.
+- /activate/[code] — first-time setup page, if a separate route is preferred.
+- /login and /register — authentication.
+- /forgot-password — password reset.
+Customer routes
+- /dashboard — customer overview.
+- /dashboard/qr-codes — own QR inventory.
+- /dashboard/qr-codes/new — create a QR code, if self-service is enabled.
+- /dashboard/qr-codes/[id] — QR details and status.
+- /dashboard/qr-codes/[id]/print — template selection and export.
+- /dashboard/profile — profile/security settings.
+Admin routes
+- /admin — Admin overview.
+- /admin/google-reviews — Google Reviews QR management.
+- /admin/social-media — Social Media QR management.
+- /admin/custom-urls — Custom URL QR management.
+- /admin/batches — batch generation and inventory.
+- /admin/users — customer management.
+- /admin/templates — print template management.
+- /admin/audit-logs — audit history.
+- /admin/settings — safe platform settings.
+11. Suggested server actions / API responsibilities
+The exact route-handler structure can vary, but server-side operations should include:
+- Create a QR code.
+- Create a batch of QR codes.
+- List QR codes filtered by category, status, owner, and batch.
+- Get QR code details after checking ownership or Admin role.
+- Validate and save the first destination using a one-time activation credential or authenticated ownership.
+- Resolve a public QR code and redirect based on stored status and destination.
+- Allow Admin-only destination update.
+- Allow Admin-only disable/reactivate.
+- Create and export print assets.
+- Reissue or revoke an unused activation credential.
+- Record audit events and optional scan events.
+All privileged writes must validate the current session and role on the server. Do not rely on hidden buttons, client-side checks, or a user-provided role value.
+12. Technology recommendations
+Recommended MVP stack
+- Frontend and backend: Next.js with TypeScript.
+- Styling: Tailwind CSS.
+- Authentication: Supabase Auth for email/password and Google sign-in.
+- Database: Supabase PostgreSQL.
+- Authorization: server-side role checks plus PostgreSQL Row Level Security (RLS).
+- File storage: Supabase Storage for template assets, customer logos, and optional uploaded menu PDFs.
+- Hosting: Vercel for the Next.js application.
+- QR generation: a maintained QR-code library that supports SVG and PNG output.
+- PDF export: pdf-lib or another tested PDF-generation library.
+- Validation: Zod for server-side input validation; React Hook Form may be used for forms.
+- Testing: Vitest, React Testing Library, and Playwright.
+Keep application code modular: authentication, authorization, QR domain logic, destination validation, resolver, template renderer, export, analytics, and audit logging should be separate service modules.
+13. Security and reliability requirements
+1. Role security: only the trusted server can create the Admin role; enforce Admin access in every Admin server action/API.
+2. RLS: customers can read their own QR records only; public users can resolve only public QR codes; customers cannot update destination_url after initial configuration.
+3. Admin override: destination updates require Admin authorization and create an audit record.
+4. First-save race protection: perform an atomic conditional update or transaction so the destination can only be saved once by the customer.
+5. Activation secrets: store a strong hash, make credentials single-use, and rate-limit failed attempts.
+6. URL validation: allow HTTPS destinations in the first release; reject javascript:, data:, file:, unsafe schemes, malformed URLs, and platform-specific invalid formats.
+7. No open redirect: the resolver must use the database destination only; never accept arbitrary ?url= redirect inputs.
+8. Rate limits: apply rate limits to login, activation attempts, QR creation, bulk generation, and public endpoints where abuse is possible.
+9. Bulk generation limits: enforce quantity limits and quotas to protect database and export resources.
+10. Secrets: keep service-role keys and other secrets on the server; never expose them in browser bundles.
+11. Auditability: preserve who changed a destination, when it changed, and the previous/new value.
+12. Backups and monitoring: configure database backups, error monitoring, and alerts for resolver failures.
+13. Privacy: collect only the scan analytics needed for the product and explain analytics in a privacy policy.
+14. Abuse controls: allow the Admin to disable suspicious codes and revoke unused activation credentials.
+14. Analytics
+Do not make advanced analytics a blocker for the first working release. Start with:
+- Total scans per QR code.
+- Scans by day or month.
+- Total scans by category.
+- Most scanned active QR codes.
+Later, consider country-level or device-level aggregates only when the collection method is privacy-reviewed and useful. Avoid presenting estimates as exact unique visitors.
+15. MVP scope versus later features
+MVP — build these first
+- Single Admin provisioning and customer authentication.
+- Three Admin QR sections.
+- QR code generation with unique public codes.
+- Permanent /q/[code] resolver.
+- First-time configuration form for each category.
+- One-time activation protection or authenticated ownership.
+- Destination lock for customers after first save.
+- Admin-only destination editing with audit history.
+- Active/disabled/unconfigured states.
+- A small set of tested print templates.
+- Automatic QR placement into templates.
+- Individual PDF and PNG download.
+- Basic inventory search and filters.
+Phase 2 — after MVP is stable
+- Bulk generation and ZIP downloads.
+- A4 print sheets with multiple QR codes.
+- More sticker, tent-card, business-card, and poster templates.
+- Customer assignment/order references.
+- Basic scan analytics.
+- Optional direct PDF menu upload and hosted menu files.
+- Customer logo upload and limited template personalization.
+Phase 3 — future enhancements
+- Subscription plans, payments, and usage quotas.
+- White-label domains and custom branded short URLs.
+- NFC products.
+- Advanced drag-and-drop template editor.
+- Multi-link social landing pages as a distinct QR type.
+- Team accounts and multiple business locations.
+- AI-assisted review drafting based only on the customer's real experience (optional; not core to QR functionality).
+- API access and integrations.
+16. Important product decisions and recommended changes
+Recommendation 1: Protect first activation
+Do not allow an anonymous first scanner to claim a code without proof. Use a one-time activation credential delivered separately or require the authenticated customer to whom the code was assigned. This is the most important change to the initial idea.
+Recommendation 2: Keep the three categories, but share the engine
+Do not build three separate QR generators. Store the category and optional platform on one QR record, and reuse the same generator, resolver, security rules, and export pipeline. This reduces bugs and development cost.
+Recommendation 3: One social destination per QR in the MVP
+A Social Media QR should point to one profile URL. If the product later needs one QR that opens a page containing Instagram, Facebook, YouTube, and other links, add a separate “Social Links Landing Page” feature. This is a different user experience and should not delay the first release.
+Recommendation 4: Use “Custom URL” as the third category
+Explain it as “Any Website or Menu URL” in the UI. This category should support digital menus, booking pages, websites, catalogues, and event pages without creating separate categories for every use case.
+Recommendation 5: Build templates as configurable assets
+Do not hard-code each design into a separate page. Save template dimensions and QR placement coordinates so new designs can be added without rewriting QR generation logic.
+Recommendation 6: Use temporary redirects
+Avoid permanent HTTP redirects for dynamic QR destinations because browsers and intermediary caches may retain the old destination. The resolver must look up the current database URL on future scans.
+Recommendation 7: Keep destination edit history
+Whenever the Admin changes a URL, save the old value, new value, Admin ID, timestamp, and reason. This provides traceability if a customer reports that a QR now opens the wrong page.
+Recommendation 8: Keep the MVP narrow
+Prioritize the three QR categories, reliable activation, permanent resolver, admin locking, print templates, PDF/PNG downloads, and role security. Avoid adding AI review writing, advanced analytics, payment plans, custom domains, or a full design editor before the main scanning and printing flow is dependable.
+17. Acceptance criteria
+The MVP is ready for initial release when all of the following work:
+1. Admin can create a Google Reviews QR, Social Media QR, and Custom URL QR.
+2. Every generated QR contains a permanent unique platform URL.
+3. Every generated QR can be placed automatically into a selected print template.
+4. Users can download a print-ready PDF and a high-resolution PNG.
+5. An unconfigured QR opens the correct first-time setup page on a phone.
+6. Only the intended customer can complete first activation through the activation credential or account ownership check.
+7. The first valid destination save succeeds once; duplicate or simultaneous attempts cannot overwrite it.
+8. After activation, a public scan redirects to the stored destination without login.
+9. A customer cannot change the destination after saving, including by calling the API directly.
+10. The Admin can change the destination, and the same printed QR then redirects to the new destination.
+11. Disabled and unknown codes show the correct fallback page.
+12. Customer users cannot view or modify another customer's QR codes.
+13. Admin destination changes are written to audit history.
+14. QR codes remain readable when printed at the physical size specified by the template.
+15. Automated tests cover the key security and redirect states.
+18. Recommended development sequence
+Step 1 — Foundation: create the Next.js application, Supabase project, authentication, profiles, role model, and secure Admin provisioning.
+
+Step 2 — QR data model: create QR, batch, activation credential, template, and audit tables. Add unique constraints and Row Level Security policies.
+
+Step 3 — QR engine: generate random public codes and permanent scan URLs. Build the shared resolver and status handling.
+
+Step 4 — First-time configuration: create the three category forms, URL validation, activation verification, atomic first-save lock, and admin override.
+
+Step 5 — Admin dashboard: implement Overview, Google Reviews, Social Media, Custom URL, Users, Batches, Templates, and Audit Logs.
+
+Step 6 — Print system: create initial templates, automatic QR placement, print preview, PDF/PNG downloads, and physical-size verification.
+
+Step 7 — Customer dashboard: show assigned/owned codes, statuses, template choices, and downloads.
+
+Step 8 — Testing: test role restrictions, first activation, simultaneous claims, resolver behavior, admin destination changes, disabled codes, and real-world printed scans.
+
+Step 9 — Production readiness: configure backups, monitoring, rate limits, privacy policy, terms, error handling, and domain/HTTPS settings.
+Final product recommendation
+Build this as a dynamic QR management and print platform, not simply a QR image generator. The key value is that the printed QR remains useful even when a business changes its Google Review page, social profile, menu, booking page, or website.
+
+The most important product rule is: the public QR URL is permanent; the destination is stored in the database; the customer may configure it only once; and only the Admin can change it afterward. Protect the initial setup with a one-time activation code or verified account ownership so the first random scanner cannot take control of the QR code.

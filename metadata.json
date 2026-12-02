@@ -1,0 +1,6 @@
+{
+  "name": "FolioQR",
+  "description": "Dynamic QR code management and ready-to-print template platform for Google Reviews, Social Media, and Custom URLs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1720 @@
+# oglet — build prompt
+<!--⁠​‌​‌‌‌​​‌​​‌​​​​​‌​​​‌​​​​​‌‌​‌‌‌‌​‌​​​​​​‌​‌​​‌⁠ uberdesigner prompt format v1 · oglet · v1.0.0 -->
+
+## Goal
+You're building a single full-screen UI motion piece: **Oglet's mobile sign-up screen, watched by a crew of
+googly-eyed characters**. A phone (400 × 860, rounded 60, a black ring) stands on warm paper. Its screen shows a
+sign-up form, "Join the crew / They'll keep an eye on things", with Name, Email and Password fields, a password
+strength bar, a black pill button "Create account" and "Already a member? **Log in**". Five flat, hand-made characters
+live around the form, drawn in inline SVG: a mustard scalloped cookie, a cobalt bean and a green spiky cyclops sun
+peek over the title, a pink wobble and an orange pebble rise from the bottom edge. Each has white googly eyes with
+black pupils, a mouth drawn with a thin black line, and plus-shaped sparkles twinkle around them. An 18-second demo
+plays on a loop: a grey tap ring flashes where a finger taps the fields (no finger is drawn) and the crew looks at
+every tap and follows the text caret while "Mira" and then "mira@studio" are typed. A tap on the button checks the email: no domain, so the field
+turns red and shakes, a red hint appears, the subtitle says "Uh-oh, the crew spotted a typo", and the whole crew
+flinches, shakes their heads, frowns, half-closes their eyes and sweats. ".io" is typed, a green check pops in and
+they relax and smile. Nine password dots fill the strength bar (amber, then green). The button says "Creating" with a
+spinner, then turns green, "Welcome aboard"; the title blurs into "You're in, Mira!" / "The crew is thrilled to have
+you", and the crew hops three times with squash and stretch, their eyes become happy arcs, they grin with a tongue,
+blush lines and little hearts appear and the sparkles burst bigger. Then the form resets and everything fades out and
+back in. Googly pupils, hops, head shakes, leans and the crew's moods are all springs, stepped once per animation
+frame. The design is a 1080 × 1080 stage that scales to fit the window and stays centred on the paper. Match
+everything below exactly: layout, type, colours, every motion number and the order of every calculation (every file
+is given in full below; copy them exactly). Keep the copy as given; the user swaps it afterwards.
+
+## Stack and setup
+- Vite + React 19 + TypeScript (strict). Plain CSS: one global tokens file plus CSS Modules per component. No CSS
+  framework, no animation library, no other dependencies. Written against create-vite 9.3 (Vite 8.3.5, React 19.3.1,
+  TypeScript 7.0.2); later minor versions are fine.
+- Browsers: any current Chrome, Edge, Safari or Firefox (CSS custom properties, `inset`, `gap`, SVG 1.1).
+- `npm run build` and the scaffold's `npm run lint` (oxlint) must pass. oxlint prints nothing when there's nothing
+  to report: silence with exit code 0 is a pass.
+- Create and run (create-vite 9 is interactive unless you pass `--no-interactive`):
+  ```bash
+  npm create vite@latest oglet -- --template react-ts --no-interactive
+  cd oglet
+  npm install
+  npm run dev
+  ```
+- Folder layout:
+  ```
+  index.html                     title, description, empty favicon, Google Fonts link (Outfit 400–700)
+  src/main.tsx                   renders <App /> in <StrictMode>, imports tokens.css then global.css
+  src/App.tsx                    renders <Oglet />
+  src/content.ts                 every piece of copy                                   (given below in full)
+  src/styles/tokens.css          every design token of the page, phone and form         (given below in full)
+  src/styles/global.css          reset and base styles                                  (given below in full)
+  src/lib/math.ts                clamp, lerp, easing                                    (given below in full)
+  src/lib/spring.ts              the damped spring and every spring's constants          (given below in full)
+  src/lib/shapes.ts              the smooth closed outline the round characters use      (given below in full)
+  src/lib/cast.ts                the crew: shapes, colours, eyes, mouths, places; sparkles (given below in full)
+  src/lib/timeline.ts            the demo's script, in seconds                          (given below in full)
+  src/lib/stage.ts               how the stage fits the window                          (given below in full)
+  src/lib/fonts.ts               the font wait before the demo starts                   (given below in full)
+  src/lib/engine.ts              the frame loop: every spring and every per-frame write  (given below in full)
+  src/components/Oglet.tsx       the piece; starts the engine                           (given below in full)
+  src/components/Stage.tsx       the centred, scaled stage                              (given below in full, + .module.css)
+  src/components/Phone.tsx       the phone: crew layers, status bar, form, tap ring     (given below in full, + .module.css)
+  src/components/SignUp.tsx      the sign-up form                                       (given below in full, + .module.css)
+  src/components/Crew.tsx        one character's SVG, and the sparkles                  (given below in full)
+  ```
+  Every file in this layout is given below in full: copy them exactly.
+- Delete the scaffold's leftovers that aren't in this layout (`App.css`, `index.css`, `src/assets/`, the sample icons
+  in `public/`, and `public/` itself once it's empty). Replace the scaffold's `App.tsx` and `main.tsx` wholesale
+  (everything here uses named exports). Keep its `README.md`, `.gitignore`, `vite.config.ts` and lint config. The
+  scaffold's `tsconfig.app.json` has no `strict`: add `"strict": true` to its `compilerOptions`, and keep its other
+  settings (`verbatimModuleSyntax`, `noUnusedLocals`, `erasableSyntaxOnly`…; the given files already follow them).
+- `index.html` (replace the scaffold's):
+  ```html
+  <!doctype html>
+  <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Oglet — Sign up</title>
+      <meta
+        name="description"
+        content="Oglet's sign-up screen, watched by a crew of googly-eyed characters who follow every tap."
+      />
+      <link rel="icon" href="data:," />
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
+      />
+    </head>
+    <body>
+      <div id="root"></div>
+      <script type="module" src="/src/main.tsx"></script>
+    </body>
+  </html>
+  ```
+- `src/main.tsx`:
+  ```tsx
+  import { StrictMode } from "react";
+  import { createRoot } from "react-dom/client";
+  import { App } from "./App";
+  import "./styles/tokens.css";
+  import "./styles/global.css";
+
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+  ```
+- `src/App.tsx`:
+  ```tsx
+  import { Oglet } from "./components/Oglet";
+
+  export function App() {
+    return <Oglet />;
+  }
+  ```
+- Keep `<StrictMode>`. In development it mounts, unmounts and re-mounts the component: the engine is started in an
+  effect whose cleanup cancels its frame loop (and a font wait that hasn't finished yet starts nothing), so there is
+  only ever one loop running.
+- **How the animation reaches the page.** React renders the phone once and never re-renders. `src/lib/engine.ts`
+  finds the parts it animates by their `data-part` (and the characters by `data-member`) attributes, so keep those
+  names exactly as given. Every animation frame it reads the time, works out the form's state from the timeline,
+  steps every spring and writes the frame straight to the DOM: text, `hidden` on the placeholders, a few inline styles
+  (opacity, transform, filter, width, left/top), `data-state` / `data-level` / `data-done` / `data-on` attributes that
+  the CSS modules turn into colours, and SVG attributes (transforms, opacities, radii, the mouth's path). Never set
+  React state per frame.
+
+## Design tokens
+**Scale.** Everything is in stage px of the 1080 × 1080 design, and the whole stage is scaled as one picture with a
+CSS transform (`scale(var(--scale))`, set from `src/lib/stage.ts` on load and on resize). Inside the phone, positions
+are phone px from the screen's top-left corner (the screen is 400 × 860 and sits at stage (340, 110)), and the SVG
+layers use the same px as their user units. Text sits on its normal line height (`line-height` is never set).
+
+**Colours are written in the legacy `rgba(r, g, b, a)` comma syntax**, as in the original design. The production
+build's CSS minifier rewrites them as 8-digit hex (`rgba(20, 18, 24, 0.55)` → `#1412188c`): that's fine, they render
+the same. Leave the minifier as it is.
+
+**Palette:**
+
+| Role | Value |
+|---|---|
+| Paper (page and stage) | `#e6e1d8` |
+| Screen | `#efebe4` |
+| Ink (text, focused field ring, button, caret, island, status icons) | `#141218` |
+| Muted text (subtitle, labels, "Already a member?") | `rgba(20, 18, 24, 0.55)` |
+| Placeholder text | `rgba(20, 18, 24, 0.32)` |
+| Field fill / resting edge | `#fff` / 1.5 px `rgba(20, 18, 24, 0.08)` |
+| Phone ring (inner 10 px, outer 1.5 px) | `#141218`, `#3a3542` |
+| Phone shadow | `0 60px 120px -40px rgba(60, 30, 120, 0.45)` |
+| OK (email check, button when done, strong password) | `#22c55e` |
+| Error (field ring, hint) | `#e5383b` |
+| Weak password (under 4 dots) | `#f59e0b` |
+| Tap ring | `rgba(20, 18, 24, 0.18)` with a 2 px `rgba(255, 255, 255, 0.9)` edge |
+| The crew (body and eyelids) | cookie `#f2b705`, bean `#2b4bdb`, sun `#2f9e57`, wobble `#f49ac1`, pebble `#ef6b2f` |
+| The crew's lines, pupils, open mouth (in `cast.ts`) | `#15121c` (lines 2.2 px; happy eyes 2.6; sweat, heart 1.8; blush 1.5; sparkles 1.6 at 55%) |
+| Eye white / tongue (in `cast.ts`) | `#fff` / `#ff6b8a` |
+
+**Type:** [Outfit](https://fonts.google.com/specimen/Outfit) (Google Fonts, SIL OFL), weights 400, 500, 600 and 700,
+loaded with the link in `index.html`; fallback `ui-sans-serif, sans-serif`. Body text is antialiased
+(`-webkit-font-smoothing: antialiased`).
+
+| Text | Size / weight / tracking |
+|---|---|
+| Title "Join the crew" / "You're in, Mira!" (centred) | 40 px / 700 / −0.03em |
+| Subtitle (centred) | 16 px / 400, muted |
+| Labels "Name", "Email", "Password" | 12.5 px / 600 / 0.02em, muted |
+| Field text | 16 px / 500 (placeholder 400); password dots tracked 3 px |
+| Email hint "Hmm, that email is missing something" | 13 px / 500, error red |
+| Button | 17 px / 600, white |
+| Status bar "9:41" | 15 px / 600 |
+| "Already a member? **Log in**" (centred) | 14 px / 400 muted, "Log in" bold (700) in ink |
+| Email check "✓" | 14 px, white on green. Outfit has no ✓: it comes from the system font, as in the original |
+
+`src/styles/tokens.css` (copy exactly):
+```css
+/* Every design value of the page and the phone. Sizes are stage px: the 1080 × 1080 stage is scaled as a whole to
+   fit the window, so 1px here is one pixel of the 1080² design. Inside the phone, positions are phone px from the
+   screen's top-left corner (the screen is 400 × 860). The crew's shapes and colours are in src/lib/cast.ts; the
+   timing of the demo is in src/lib/timeline.ts. */
+:root {
+  --stage: 1080px;
+
+  /* page */
+  --paper: #e6e1d8;
+  --ink: #141218;
+  --muted: rgba(20, 18, 24, 0.55);
+  --font: Outfit, ui-sans-serif, sans-serif;
+
+  /* phone */
+  --phone-left: 340px;
+  --phone-top: 110px;
+  --phone-width: 400px;
+  --phone-height: 860px;
+  --phone-radius: 60px;
+  --screen: #efebe4;
+  --phone-shadow: 0 0 0 10px #141218, 0 0 0 11.5px #3a3542, 0 60px 120px -40px rgba(60, 30, 120, 0.45);
+
+  /* status bar */
+  --time-left: 26px;
+  --time-top: 20px;
+  --time-size: 15px;
+  --time-weight: 600;
+  --island-left: 140px;
+  --island-top: 14px;
+  --island-width: 120px;
+  --island-height: 34px;
+  --island-radius: 20px;
+  --status-right: 26px;
+  --status-top: 22px;
+  --status-gap: 6px;
+
+  /* heading */
+  --title-top: 262px;
+  --title-size: 40px;
+  --title-weight: 700;
+  --title-tracking: -0.03em;
+  --subtitle-top: 312px;
+  --subtitle-size: 16px;
+
+  /* fields */
+  --label-left: 30px;
+  --label-size: 12.5px;
+  --label-weight: 600;
+  --label-tracking: 0.02em;
+  --name-label-top: 352px;
+  --name-top: 372px;
+  --email-label-top: 438px;
+  --email-top: 458px;
+  --password-label-top: 540px;
+  --password-top: 560px;
+  --field-inset: 28px;
+  --field-height: 56px;
+  --field-radius: 18px;
+  --field-fill: #fff;
+  --field-padding: 0 18px;
+  --field-size: 16px;
+  --field-weight: 500;
+  --field-edge: 0 0 0 1.5px rgba(20, 18, 24, 0.08);
+  --field-focus: 0 0 0 2px #141218;
+  --field-error: 0 0 0 2px #e5383b;
+  --placeholder: rgba(20, 18, 24, 0.32);
+  --placeholder-weight: 400;
+  --dots-tracking: 3px;
+  --caret-width: 2px;
+  --caret-height: 20px;
+  --caret-gap: 1px;
+  --caret-radius: 1px;
+  --check-size: 24px;
+  --check-font-size: 14px;
+  --ok: #22c55e;
+  --on-ok: #fff;
+  --error: #e5383b;
+  --error-left: 30px;
+  --error-top: 518px;
+  --error-size: 13px;
+  --error-weight: 500;
+
+  /* password strength */
+  --meter-inset: 30px;
+  --meter-top: 624px;
+  --meter-height: 5px;
+  --meter-radius: 3px;
+  --meter-track: rgba(20, 18, 24, 0.08);
+  --weak: #f59e0b; /* under 4 characters */
+  --strong: #22c55e;
+
+  /* button */
+  --button-inset: 28px;
+  --button-top: 648px;
+  --button-height: 58px;
+  --button-radius: 999px;
+  --button-fill: #141218;
+  --button-text: #fff;
+  --button-gap: 10px;
+  --button-size: 17px;
+  --button-weight: 600;
+  --spinner-size: 20px;
+  --spinner-width: 2.5px;
+  --spinner-track: rgba(255, 255, 255, 0.25);
+
+  /* "Already a member? Log in" */
+  --member-top: 722px;
+  --member-size: 14px;
+
+  /* the tap ring */
+  --tap-size: 44px;
+  --tap-fill: rgba(20, 18, 24, 0.18);
+  --tap-edge: 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+```
+
+`src/styles/global.css` (copy exactly):
+```css
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  color: var(--ink);
+}
+```
+
+`src/content.ts` (copy exactly; the name, the email and the password length drive the typing):
+```ts
+// Every piece of copy. Mira and her address are fictional.
+
+export const NAME = "Mira"; // typed into the first field
+export const EMAIL_TYPO = "mira@studio"; // typed into the second: no domain, so the check fails
+export const EMAIL_FIX = ".io"; // typed after the error: now it passes
+export const PASSWORD_LENGTH = 9; // dots typed into the password field
+export const PASSWORD_DOT = "•";
+
+export const COPY = {
+  time: "9:41",
+  title: "Join the crew",
+  titleDone: `You're in, ${NAME}!`,
+  subtitle: "They'll keep an eye on things",
+  subtitleError: "Uh-oh, the crew spotted a typo",
+  subtitleDone: "The crew is thrilled to have you",
+  nameLabel: "Name",
+  namePlaceholder: "Your name",
+  emailLabel: "Email",
+  emailPlaceholder: "you@email.com",
+  check: "✓",
+  error: "Hmm, that email is missing something",
+  passwordLabel: "Password",
+  passwordPlaceholder: "8+ characters",
+  button: "Create account",
+  buttonLoading: "Creating",
+  buttonDone: "Welcome aboard",
+  member: "Already a member?",
+  login: "Log in",
+};
+
+// what a screen reader hears for the whole piece (it's a motion study, not a working form)
+export const DESCRIPTION =
+  "Oglet sign-up screen on a phone, watched by five googly-eyed characters: they follow every tap, flinch at a " +
+  "typo in the email and hop for joy when Mira's account is created.";
+```
+
+## Assets
+None to download. There are no images or videos: the phone and the form are HTML and CSS, the crew, the sparkles,
+the status icons and the spinner are inline SVG. The only font is Outfit from Google Fonts (link in `index.html`).
+
+## Layout — section by section
+### 1. Page and stage (`Oglet.tsx`, `Stage.tsx`, `stage.ts`, `fonts.ts`)
+- The page is paper (`#e6e1d8`) and never scrolls. A fixed, full-window viewport clips the stage: a 1080 × 1080
+  square in paper, centred in the window (`left: 50%; top: 50%; transform: translate(-50%, -50%) scale(s)`).
+- Scale `s = min(innerWidth / 500, innerHeight / 1080)`: on square and landscape windows that's the window's height
+  over 1080 (the whole square fits: 1 at 1080 × 1080, 0.833 at 1440 × 900, 1 at 2560 × 1080). On portrait windows
+  the height keeps deciding (the stage fills the height, the phone is 80% of it) as long as 500 stage px (the phone,
+  its ring and about 38 px of paper beyond the ring on each side) fit the width, i.e. down to a width / height of
+  500 / 1080 ≈ 0.463; narrower windows fit those 500 px to the width. The square's paper sides run off the screen.
+  390 × 844 is just on the width side: 0.78 (the height would give 0.7815), the phone 312 × 671 px.
+- The stage is `role="img"` with the description from `content.ts` as its `aria-label` (it's a motion study, not a
+  working form).
+- `Oglet.tsx` waits for the four Outfit weights (at most 3 s), then starts the engine on the phone. Until then the
+  phone is hidden (its CSS opacity is 0), so the page shows plain paper for a moment; the loop then opens with the
+  phone fading in.
+
+`src/components/Oglet.tsx`:
+```tsx
+import { useLayoutEffect, useRef } from "react";
+import { run } from "../lib/engine";
+import { fontsReady } from "../lib/fonts";
+import { STILL_AT } from "../lib/timeline";
+import { Phone } from "./Phone";
+import { Stage } from "./Stage";
+
+// The piece: a phone on warm paper. Once the fonts are in, the engine (src/lib/engine.ts) takes the phone over and
+// plays the 18-second loop forever; with reduced motion it shows one still moment instead.
+export function Oglet() {
+  const phone = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = phone.current;
+    if (!el) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let alive = true;
+    let stop = () => {};
+    void fontsReady().then(() => {
+      if (alive) stop = run(el, still ? STILL_AT : undefined);
+    });
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, []);
+
+  return (
+    <Stage>
+      <Phone ref={phone} />
+    </Stage>
+  );
+}
+```
+
+`src/components/Stage.tsx`:
+```tsx
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { DESCRIPTION } from "../content";
+import { fitScale } from "../lib/stage";
+import s from "./Stage.module.css";
+
+// the 1080 × 1080 design, centred in the window and scaled as a whole (src/lib/stage.ts); the window clips it
+export function Stage({ children }: { children: ReactNode }) {
+  const stage = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const fit = () => el.style.setProperty("--scale", String(fitScale()));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+
+  return (
+    <div className={s.viewport}>
+      <div ref={stage} className={s.stage} role="img" aria-label={DESCRIPTION}>
+        {children}
+      </div>
+    </div>
+  );
+}
+```
+
+`src/components/Stage.module.css`:
+```css
+/* the window: the stage sits in its centre and is clipped here, so on portrait windows (where the square is wider
+   than the window) the page never scrolls or zooms out */
+.viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* the 1080 × 1080 design, centred and scaled as a whole (--scale is set from src/lib/stage.ts); the page's paper
+   colour runs on around it, so the square's edge never shows */
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--stage);
+  height: var(--stage);
+  overflow: hidden;
+  transform: translate(-50%, -50%) scale(var(--scale, 1));
+  background: var(--paper);
+}
+```
+
+`src/lib/stage.ts`:
+```ts
+// The design is one 1080 × 1080 stage, scaled as a whole and centred; everything inside is in stage px. On square
+// and landscape windows the whole square fits (the window's height decides). On portrait windows the height still
+// decides, as long as the phone (with a margin) fits the width: the square's sides, plain paper, run off the screen.
+
+export const STAGE = 1080;
+const PHONE_SPAN = 500; // the phone's width with its ring and a margin, in stage px
+
+export function fitScale(): number {
+  return Math.min(window.innerWidth / PHONE_SPAN, window.innerHeight / STAGE);
+}
+```
+
+`src/lib/fonts.ts`:
+```ts
+// Wait for the four Outfit weights (with every character the piece prints, so each needed subset loads), at most
+// 3 s, so the caret is measured on the real font from the first frame.
+import * as copy from "../content";
+
+const FACES = ['400 1em "Outfit"', '500 1em "Outfit"', '600 1em "Outfit"', '700 1em "Outfit"'];
+const TEXT = JSON.stringify(copy);
+
+export function fontsReady(): Promise<void> {
+  const loads = Promise.all(FACES.map((face) => document.fonts.load(face, TEXT).catch(() => [])));
+  const cap = new Promise((resolve) => window.setTimeout(resolve, 3000));
+  return Promise.race([loads, cap]).then(() => undefined);
+}
+```
+
+### 2. The phone (`Phone.tsx`)
+- Screen 400 × 860 at stage (340, 110), radius 60, `#efebe4`, `overflow: hidden` (it clips the crew at its rounded
+  edge). Around it, three box-shadows: a 10 px `#141218` ring, a 1.5 px `#3a3542` line outside that, and a soft purple
+  drop shadow `0 60px 120px -40px rgba(60, 30, 120, 0.45)`.
+- Back to front: the back SVG layer (the six sparkles, then the cookie, the bean and the sun), the status bar ("9:41"
+  at (26, 20); the black island 120 × 34 at (140, 14), radius 20; signal bars and battery 26 px from the right at
+  top 22, 6 px apart), the form (section 3), the front SVG layer (the wobble and the pebble, over the form, no
+  pointer events), and the tap ring (44 px circle, `rgba(20, 18, 24, 0.18)`, 2 px white 90% edge; hidden at rest).
+- The two SVG layers cover the screen (`overflow: visible`; the screen clips them).
+
+`src/components/Phone.tsx`:
+```tsx
+import type { Ref } from "react";
+import { COPY } from "../content";
+import { CREW } from "../lib/cast";
+import { Character, Stars } from "./Crew";
+import { SignUp } from "./SignUp";
+import s from "./Phone.module.css";
+
+const BACK = CREW.filter((m) => m.layer === "back");
+const FRONT = CREW.filter((m) => m.layer === "front");
+
+// The phone, back to front: sparkles and three of the crew behind the form, the status bar, the sign-up form, two
+// of the crew in front of it, and the tap ring. The screen clips everything at its rounded edge.
+export function Phone({ ref }: { ref?: Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} className={s.phone}>
+      <svg className={s.layer}>
+        <Stars />
+        {BACK.map((m) => (
+          <Character key={m.id} member={m} />
+        ))}
+      </svg>
+      <div className={s.time}>{COPY.time}</div>
+      <div className={s.island} />
+      <div className={s.status}>
+        <svg width="18" height="11" fill="currentColor">
+          <rect x="0" y="7" width="3" height="4" rx="1" />
+          <rect x="5" y="5" width="3" height="6" rx="1" />
+          <rect x="10" y="2.5" width="3" height="8.5" rx="1" />
+          <rect x="15" y="0" width="3" height="11" rx="1" />
+        </svg>
+        <svg width="26" height="12">
+          <rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4" />
+          <rect x="2.5" y="2.5" width="16" height="7" rx="2" fill="currentColor" />
+        </svg>
+      </div>
+      <SignUp />
+      <svg className={`${s.layer} ${s.front}`}>
+        {FRONT.map((m) => (
+          <Character key={m.id} member={m} />
+        ))}
+      </svg>
+      <div className={s.tap} data-part="tap" />
+    </div>
+  );
+}
+```
+
+`src/components/Phone.module.css`:
+```css
+/* the phone: its screen clips the crew; the ring and the drop shadow are box-shadows outside it. Hidden until the
+   engine starts (the loop opens with a fade-in). */
+.phone {
+  position: absolute;
+  left: var(--phone-left);
+  top: var(--phone-top);
+  width: var(--phone-width);
+  height: var(--phone-height);
+  border-radius: var(--phone-radius);
+  overflow: hidden;
+  background: var(--screen);
+  box-shadow: var(--phone-shadow);
+  opacity: 0;
+}
+
+/* the crew's two SVG layers cover the screen; phone px = SVG user units */
+.layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.front {
+  pointer-events: none;
+}
+
+/* status bar */
+.time {
+  position: absolute;
+  left: var(--time-left);
+  top: var(--time-top);
+  font-size: var(--time-size);
+  font-weight: var(--time-weight);
+}
+
+.island {
+  position: absolute;
+  left: var(--island-left);
+  top: var(--island-top);
+  width: var(--island-width);
+  height: var(--island-height);
+  border-radius: var(--island-radius);
+  background: var(--ink);
+}
+
+.status {
+  position: absolute;
+  right: var(--status-right);
+  top: var(--status-top);
+  display: flex;
+  gap: var(--status-gap);
+  align-items: center;
+  color: var(--ink);
+}
+
+/* where a finger touches; the engine places, grows and fades it */
+.tap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  border-radius: 50%;
+  background: var(--tap-fill);
+  box-shadow: var(--tap-edge);
+  opacity: 0;
+}
+```
+
+### 3. The sign-up form (`SignUp.tsx`)
+All in phone px, placed absolutely:
+- Title at top 262, full width, centred; subtitle at top 312.
+- Labels at x 30: "Name" top 352, "Email" top 438, "Password" top 540.
+- Fields: x 28 to 372 (28 in from each side), 56 tall, radius 18, white, a 1.5 px `rgba(20, 18, 24, 0.08)` edge
+  (a box-shadow); name at top 372, email at 458, password at 560. Inside, a flex row centred vertically, 18 px
+  padding: the placeholder (hidden once there's a value), the value, then the caret (2 × 20, ink, 1 px left margin,
+  radius 1). So with an empty field the caret blinks right after the placeholder text; while typing it follows the
+  last letter. The email field also holds the check (24 px green circle with a white "✓", pushed to the right end,
+  hidden until the email passes). Focused: a 2 px ink ring instead of the edge; the email's error: a 2 px red ring.
+- The email hint at (30, 518), hidden until the error.
+- Strength meter at top 624, x 30 to 370, 5 tall, radius 3, `rgba(20, 18, 24, 0.08)`; its fill grows from the left
+  (amber under 4 dots, then green).
+- Button: x 28 to 372, top 648, 58 tall, a pill, ink with white "Create account" centred; when loading a 20 px
+  spinner (a white quarter arc over a 25% white ring, 2.5 px) sits 10 px right of the label.
+- "Already a member? **Log in**" centred at top 722.
+
+`src/components/SignUp.tsx`:
+```tsx
+import { COPY } from "../content";
+import s from "./SignUp.module.css";
+
+// The sign-up form. It's a picture of a form, played by the engine: the fields are plain boxes whose value,
+// placeholder, caret and state (data-state: focus / error) are written every frame.
+export function SignUp() {
+  return (
+    <>
+      <div className={s.title} data-part="title">
+        {COPY.title}
+      </div>
+      <div className={s.subtitle} data-part="subtitle">
+        {COPY.subtitle}
+      </div>
+
+      <div className={`${s.label} ${s.nameLabel}`}>{COPY.nameLabel}</div>
+      <div className={`${s.field} ${s.name}`} data-part="field">
+        <span className={s.placeholder} data-part="placeholder">
+          {COPY.namePlaceholder}
+        </span>
+        <span data-part="value" />
+        <span className={s.caret} data-part="caret" />
+      </div>
+
+      <div className={`${s.label} ${s.emailLabel}`}>{COPY.emailLabel}</div>
+      <div className={`${s.field} ${s.email}`} data-part="field">
+        <span className={s.placeholder} data-part="placeholder">
+          {COPY.emailPlaceholder}
+        </span>
+        <span data-part="value" />
+        <span className={s.caret} data-part="caret" />
+        <span className={s.check} data-part="check">
+          {COPY.check}
+        </span>
+      </div>
+      <div className={s.error} data-part="error">
+        {COPY.error}
+      </div>
+
+      <div className={`${s.label} ${s.passwordLabel}`}>{COPY.passwordLabel}</div>
+      <div className={`${s.field} ${s.password}`} data-part="field">
+        <span className={s.placeholder} data-part="placeholder">
+          {COPY.passwordPlaceholder}
+        </span>
+        <span className={s.dots} data-part="value" />
+        <span className={s.caret} data-part="caret" />
+      </div>
+      <div className={s.meter}>
+        <div className={s.strength} data-part="strength" />
+      </div>
+
+      <div className={s.button} data-part="button">
+        <span data-part="button-label">{COPY.button}</span>
+        <svg className={s.spinner} data-part="spinner" viewBox="0 0 20 20">
+          <circle className={s.spinnerTrack} cx="10" cy="10" r="8" />
+          <path className={s.spinnerArc} d="M10 2a8 8 0 0 1 8 8" />
+        </svg>
+      </div>
+      <div className={s.member}>
+        {COPY.member} <b>{COPY.login}</b>
+      </div>
+    </>
+  );
+}
+```
+
+`src/components/SignUp.module.css`:
+```css
+/* Every block is placed absolutely in phone px (the screen is 400 × 860), text on its normal line height. */
+
+.title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--title-top);
+  text-align: center;
+  font-size: var(--title-size);
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-tracking);
+}
+
+.subtitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--subtitle-top);
+  text-align: center;
+  font-size: var(--subtitle-size);
+  color: var(--muted);
+}
+
+/* fields */
+.label {
+  position: absolute;
+  left: var(--label-left);
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  color: var(--muted);
+}
+
+.nameLabel {
+  top: var(--name-label-top);
+}
+
+.emailLabel {
+  top: var(--email-label-top);
+}
+
+.passwordLabel {
+  top: var(--password-label-top);
+}
+
+.field {
+  position: absolute;
+  left: var(--field-inset);
+  right: var(--field-inset);
+  height: var(--field-height);
+  border-radius: var(--field-radius);
+  background: var(--field-fill);
+  display: flex;
+  align-items: center;
+  padding: var(--field-padding);
+  font-size: var(--field-size);
+  font-weight: var(--field-weight);
+  box-shadow: var(--field-edge);
+}
+
+.field[data-state="focus"] {
+  box-shadow: var(--field-focus);
+}
+
+.field[data-state="error"] {
+  box-shadow: var(--field-error);
+}
+
+.name {
+  top: var(--name-top);
+}
+
+.email {
+  top: var(--email-top);
+}
+
+.password {
+  top: var(--password-top);
+}
+
+.placeholder {
+  color: var(--placeholder);
+  font-weight: var(--placeholder-weight);
+}
+
+.dots {
+  letter-spacing: var(--dots-tracking);
+}
+
+.caret {
+  width: var(--caret-width);
+  height: var(--caret-height);
+  background: var(--ink);
+  margin-left: var(--caret-gap);
+  border-radius: var(--caret-radius);
+}
+
+/* the email's green check, at the field's right end */
+.check {
+  margin-left: auto;
+  width: var(--check-size);
+  height: var(--check-size);
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--on-ok);
+  display: grid;
+  place-items: center;
+  font-size: var(--check-font-size);
+  opacity: 0;
+}
+
+.error {
+  position: absolute;
+  left: var(--error-left);
+  top: var(--error-top);
+  font-size: var(--error-size);
+  font-weight: var(--error-weight);
+  color: var(--error);
+  opacity: 0;
+}
+
+/* password strength */
+.meter {
+  position: absolute;
+  left: var(--meter-inset);
+  right: var(--meter-inset);
+  top: var(--meter-top);
+  height: var(--meter-height);
+  border-radius: var(--meter-radius);
+  background: var(--meter-track);
+}
+
+.strength {
+  height: 100%;
+  width: 0;
+  border-radius: var(--meter-radius);
+  background: var(--strong);
+}
+
+.strength[data-level="weak"] {
+  background: var(--weak);
+}
+
+/* the button */
+.button {
+  position: absolute;
+  left: var(--button-inset);
+  right: var(--button-inset);
+  top: var(--button-top);
+  height: var(--button-height);
+  border-radius: var(--button-radius);
+  background: var(--button-fill);
+  color: var(--button-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  font-size: var(--button-size);
+  font-weight: var(--button-weight);
+}
+
+.button[data-done="true"] {
+  background: var(--ok);
+}
+
+.spinner {
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+}
+
+.spinner:not([data-on="true"]) {
+  display: none;
+}
+
+.spinnerTrack {
+  fill: none;
+  stroke: var(--spinner-track);
+  stroke-width: var(--spinner-width);
+}
+
+.spinnerArc {
+  fill: none;
+  stroke: var(--button-text);
+  stroke-width: var(--spinner-width);
+  stroke-linecap: round;
+}
+
+.member {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--member-top);
+  text-align: center;
+  font-size: var(--member-size);
+  color: var(--muted);
+}
+
+.member b {
+  color: var(--ink);
+}
+```
+
+### 4. The crew (`Crew.tsx`, `cast.ts`, `shapes.ts`)
+Five characters, in this order (the order staggers their reactions and offsets their idle wobble), each at (x, y)
+in phone px, turned by its tilt:
+
+| Character | Layer | Place, tilt | Body | Eyes [x, y, r] | Mouth [x, y, half-width] | Pops in at |
+|---|---|---|---|---|---|---|
+| cookie | back | (68, 150), 14° | scalloped disc, radius ≈ 74–80, 12 scallops | (−6, 4, 22), (42, −6, 19) | (20, 42, 20) | 0.15 s |
+| bean | back | (340, 150), −12° | capsule 100 × 290 | (−18, −40, 17), (18, −44, 17) | (0, −4, 14) | 0.30 s |
+| sun | back | (206, 178), 0° | disc with 5 soft spikes, radius 46–65 | one eye (0, 0, 20) | (0, 26, 9) | 0.45 s |
+| wobble | front | (34, 820), 18° | lumpy blob, radius ≈ 88 | (−10, −6, 18), (30, −10, 15) | (12, 34, 14) | 0.60 s |
+| pebble | front | (350, 870), −8° | lumpy oval, radius ≈ 128 | (−52, −70, 24), (2, −78, 24) | (−24, −30, 22) | 0.75 s |
+
+Each one is its body path in its colour, then a face group (which slides a few px toward what the crew is looking
+at): per eye a white circle; the pupil (black, 52% of the eye's radius) and an eyelid (a rect in the body colour that
+grows down from the top) clipped to a circle 1.5 px larger than the eye; a happy arc (^) and a brow, both hidden at
+rest. Then the mouth (one closed path, stroked; filled ink when it opens into a grin), a sweat drop above the right
+eye, three blush lines under each eye, a heart right of the mouth and a pink tongue. The sparkles are plus signs
+(arms 6–9 px) at six places behind the form.
+
+`src/lib/shapes.ts` (copy exactly; the paths are rounded to one decimal, so the outlines come out identical):
+```ts
+/**
+ * A smooth closed shape around (0, 0) as an SVG path: the radius f(angle) is sampled at N points and joined by
+ * Catmull-Rom curves (written as cubic Béziers), coordinates rounded to one decimal.
+ */
+export function polar(f: (a: number) => number, N = 96): string {
+  const P: [number, number][] = [];
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const r = f(a);
+    P.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+  for (let i = 0; i < N; i++) {
+    const p0 = P[(i - 1 + N) % N],
+      p1 = P[i],
+      p2 = P[(i + 1) % N],
+      p3 = P[(i + 2) % N];
+    d +=
+      `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ` +
+      `${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ` +
+      `${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d + "Z";
+}
+```
+
+`src/lib/cast.ts` (copy exactly):
+```ts
+// The crew: five flat characters drawn in SVG, in phone px (the screen is 400 × 860, (0, 0) at its top left).
+// Each one sits at (x, y), turned by rot degrees, and has a body path, one colour (its body and its eyelids), googly
+// eyes [x, y, radius] and a mouth [x, y, half-width], all in its own coordinates around (0, 0). "back" characters
+// stand behind the form, "front" ones in front of it. They pop in at `delay` seconds into the loop. Their order in
+// CREW matters: the index staggers their reactions and offsets their idle wobble.
+import { polar } from "./shapes";
+
+export const INK = "#15121c"; // lines, pupils, the open mouth
+export const INK_RGB = "21,18,28"; // the same ink, for the mouth's fill alpha
+export const EYE_WHITE = "#fff";
+export const TONGUE = "#ff6b8a";
+
+export type Eye = readonly [x: number, y: number, r: number];
+
+export interface Member {
+  id: string;
+  layer: "back" | "front";
+  x: number;
+  y: number;
+  rot: number;
+  color: string;
+  body: string;
+  eyes: readonly Eye[];
+  mouth: readonly [x: number, y: number, w: number];
+  delay: number;
+}
+
+export const CREW: readonly Member[] = [
+  {
+    id: "cookie", // mustard scalloped cookie
+    layer: "back",
+    x: 68,
+    y: 150,
+    rot: 14,
+    color: "#f2b705",
+    body: polar((a) => 80 * (1 + 0.075 * Math.pow(Math.abs(Math.cos(a * 6)), 0.6)) - 6),
+    eyes: [
+      [-6, 4, 22],
+      [42, -6, 19],
+    ],
+    mouth: [20, 42, 20],
+    delay: 0.15,
+  },
+  {
+    id: "bean", // cobalt bean
+    layer: "back",
+    x: 340,
+    y: 150,
+    rot: -12,
+    color: "#2b4bdb",
+    body: "M-50 -95 A50 50 0 0 1 50 -95 L50 95 A50 50 0 0 1 -50 95Z",
+    eyes: [
+      [-18, -40, 17],
+      [18, -44, 17],
+    ],
+    mouth: [0, -4, 14],
+    delay: 0.3,
+  },
+  {
+    id: "sun", // green spiky cyclops sun
+    layer: "back",
+    x: 206,
+    y: 178,
+    rot: 0,
+    color: "#2f9e57",
+    body: polar((a) => 50 + 14 * Math.pow(Math.max(0, Math.cos(a * 5 + Math.PI / 2)), 3) * 1.4 - 4, 120),
+    eyes: [[0, 0, 20]],
+    mouth: [0, 26, 9],
+    delay: 0.45,
+  },
+  {
+    id: "wobble", // pink wobble
+    layer: "front",
+    x: 34,
+    y: 820,
+    rot: 18,
+    color: "#f49ac1",
+    body: polar((a) => 88 * (1 + 0.07 * Math.sin(a * 4 + 0.5) + 0.05 * Math.sin(a * 7))),
+    eyes: [
+      [-10, -6, 18],
+      [30, -10, 15],
+    ],
+    mouth: [12, 34, 14],
+    delay: 0.6,
+  },
+  {
+    id: "pebble", // orange lumpy pebble
+    layer: "front",
+    x: 350,
+    y: 870,
+    rot: -8,
+    color: "#ef6b2f",
+    body: polar((a) => 128 * (1 + 0.06 * Math.sin(a * 2 + 1) + 0.04 * Math.sin(a * 3 + 2))),
+    eyes: [
+      [-52, -70, 24],
+      [2, -78, 24],
+    ],
+    mouth: [-24, -30, 22],
+    delay: 0.75,
+  },
+];
+
+// little plus-shaped sparkles behind the form: [x, y, arm length]
+export const STARS: readonly (readonly [x: number, y: number, r: number])[] = [
+  [110, 250, 9],
+  [300, 268, 7],
+  [372, 330, 8],
+  [24, 420, 6],
+  [384, 470, 7],
+  [60, 600, 7],
+];
+
+// where the extras sit, from a character's first (left) and last (right) eye and its mouth
+const rightEye = (m: Member) => m.eyes[m.eyes.length - 1];
+/** the sweat drop's top, above the right eye's outer edge (it then runs down 14 px) */
+export const sweatAt = (m: Member): [number, number] => {
+  const R = rightEye(m);
+  return [R[0] + R[2] + 8, R[1] - R[2] - 4];
+};
+/** the heart's start, right of the mouth (it then floats up 22 px) */
+export const heartAt = (m: Member): [number, number] => [m.mouth[0] + m.mouth[2] + 16, m.mouth[1] - 6];
+/** three short slanted blush lines under each eye */
+export function blushPath(m: Member): string {
+  const L = m.eyes[0],
+    R = rightEye(m);
+  const bl = (x: number, y: number) => `M${x - 9} ${y + 5}l4 -6M${x - 2} ${y + 5}l4 -6M${x + 5} ${y + 5}l4 -6`;
+  return bl(L[0], L[1] + L[2] + 8) + (m.eyes.length > 1 ? bl(R[0], R[1] + R[2] + 8) : "");
+}
+export const SWEAT_PATH = "M0 0 C-6 9 -5 15 0 15 C5 15 6 9 0 0Z";
+export const HEART_PATH = "M0 4C-2 0 -8 -1 -8 4C-8 8 -3 11 0 14C3 11 8 8 8 4C8 -1 2 0 0 4Z";
+/** a closed eye smiling (^): shown instead of the eye when the crew is happy */
+export const happyPath = (r: number) => `M${-r * 0.72} ${r * 0.2} Q0 ${-r * 0.8} ${r * 0.72} ${r * 0.2}`;
+/** the brow above an eye: shown when the crew is worried */
+export const browPath = (r: number) => `M${-r * 0.75} ${-r - 9} Q0 ${-r - 13} ${r * 0.75} ${-r - 9}`;
+/** a plus-shaped sparkle */
+export const starPath = (r: number) => `M0 ${-r}V${r}M${-r} 0H${r}`;
+```
+
+`src/components/Crew.tsx`:
+```tsx
+import {
+  EYE_WHITE,
+  HEART_PATH,
+  INK,
+  STARS,
+  SWEAT_PATH,
+  TONGUE,
+  blushPath,
+  browPath,
+  happyPath,
+  starPath,
+  type Member,
+} from "../lib/cast";
+
+// SVG for the crew (shapes and colours: src/lib/cast.ts). Static attributes only: the engine writes the transforms,
+// opacities, sizes and the mouth's shape every frame. Coordinates are phone px.
+
+const line = { fill: "none", stroke: INK, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** one character: its body, and a face that slides a little inside it toward what it's looking at */
+export function Character({ member: m }: { member: Member }) {
+  return (
+    <g data-member={m.id}>
+      <path d={m.body} fill={m.color} />
+      <g data-part="face">
+        {m.eyes.map(([x, y, r], k) => {
+          const clip = `oglet-eye-${m.id}-${k}`;
+          return (
+            <g key={k} data-part="eye" transform={`translate(${x} ${y})`}>
+              <clipPath id={clip}>
+                <circle data-part="clip" r={r} />
+              </clipPath>
+              <circle data-part="white" r={r} fill={EYE_WHITE} />
+              {/* the pupil and the eyelid are clipped to the eye (1.5 px past its edge) */}
+              <g clipPath={`url(#${clip})`}>
+                <circle data-part="pupil" r={r * 0.52} fill={INK} />
+                <rect data-part="lid" x={-r - 2} y={-r - 2} width={2 * r + 4} height={0} fill={m.color} />
+              </g>
+              <path data-part="happy" d={happyPath(r)} {...line} strokeWidth={2.6} opacity={0} />
+              <path data-part="brow" d={browPath(r)} {...line} strokeWidth={2.2} opacity={0} />
+            </g>
+          );
+        })}
+        <path data-part="mouth" {...line} strokeWidth={2.2} />
+        <path data-part="sweat" d={SWEAT_PATH} {...line} strokeWidth={1.8} opacity={0} />
+        <path data-part="blush" d={blushPath(m)} {...line} strokeWidth={1.5} opacity={0} />
+        <path data-part="heart" d={HEART_PATH} {...line} strokeWidth={1.8} opacity={0} />
+        <ellipse data-part="tongue" rx={m.mouth[2] * 0.45} ry={m.mouth[2] * 0.22} fill={TONGUE} opacity={0} />
+      </g>
+    </g>
+  );
+}
+
+/** the plus-shaped sparkles; the engine places, turns and twinkles them */
+export function Stars() {
+  return (
+    <>
+      {STARS.map(([, , r], i) => (
+        <g key={i} data-part="star">
+          <path d={starPath(r)} stroke={INK} strokeWidth={1.6} strokeLinecap="round" opacity={0.55} />
+        </g>
+      ))}
+    </>
+  );
+}
+```
+
+### 5. Phones and other screens
+Nothing inside the stage changes; only its scale (section 1). On a landscape or square window the whole square
+shows, the phone 80% of the window's height. On a portrait window the stage keeps filling the height (the phone 80%
+of it) until there would be less than about 38 stage px of paper beyond the phone's ring on each side; then those
+500 px fit the width (390 × 844: phone 312 × 671 px, centred; 375 × 667: 247 × 531, height-fitted). The paper always runs to the window's edges; nothing scrolls or zooms out at any size.
+
+## Motion
+### What moves, and what drives it
+One `requestAnimationFrame` loop (`engine.ts`). Its timestamp gives two clocks: `T = now / 1000`, the page's own
+seconds, used raw (not reset at the start) for the small endless cycles (caret blink, spinner, the crew's idle wobble
+and sway, eye blinks, sweat, hearts, sparkles), so they drift against the loop and never repeat exactly; and the loop
+time `t = (T − start) % 18`, counted from the first frame, which drives the script. Frame step `dt = min(0.05, T −
+last)` (1/60 on the first frame). Springs are semi-implicit Euler (`v += (k (target − x) − c v) dt; x += v dt`).
+
+| When (loop s) | What happens |
+|---|---|
+| 0–0.4 | the phone fades in (cubic ease-in-out); the crew pops in one by one from 0.15 s, 0.15 s apart (each grows over 0.6 s and overshoots about 6%) |
+| 1.4 | tap on the name field (the ring: 0.6× → 1.2×, fades in and out over 0.45 s, everyone looks there); the field focuses, its caret blinks (on/off every 0.5 s of `T`) |
+| 1.6–2.3 | "Mira" types in; the crew follows the caret |
+| 2.7 | tap on the email field; 2.9–4.0 "mira@studio" types in |
+| 4.4 | tap on the button; it dips to 95% around 4.45 (± 0.12 s) |
+| 4.55 | the email fails: red ring, the field shakes (2.5 swings dying out over 0.55 s: `8 px × sin(5πu) × (1 − u)`, about 7 px at its biggest), the hint fades in (0.15 s), the subtitle becomes "Uh-oh, the crew spotted a typo". The crew flinches (alternate characters shake their heads left / right, 0.04 s apart), and a "worry" spring (k 140, c 20) rises: pupils shrink, eyes widen 10%, lids drop to 30%, brows tilt in, sweat drops run, mouths turn down, bodies flatten 4% |
+| 6.3 | tap after the email's text; 6.4–6.7 the hint fades; 6.5–6.9 ".io" types in |
+| 6.9 | the email passes: the green check pops in, a "relief" spring (k 90, c 17) smiles them and widens their pupils, each gives a little bounce |
+| 7.2 | tap on the password field; 7.4–8.4 nine dots type in; the strength bar fills (amber until 4 dots, then green) |
+| 8.7 | tap on the button; it dips at 8.75 |
+| 8.85–9.8 | "Creating" with a spinner (540°/s) |
+| 9.8 | signed up: the button turns green, "Welcome aboard"; a "joy" spring (k 260, c 30) turns every eye into a happy arc, opens the mouths into a grin with a tongue, shows the blush and the floating hearts and makes the sparkles burst; the crew looks up at the title |
+| 9.8, 10.45, 11.1 | three hops (each character 0.07 s after the one before). A hop is mostly squash and stretch: the body stretches up to about 15% taller and squashes back, the pupils bounce, and it lifts by under 1 px (the hop spring moves the body by 6% of its value) |
+| 9.9 | the title swaps to "You're in, Mira!" (and the subtitle to "The crew is thrilled to have you") under a blur that peaks at 8 px (± 0.25 s) |
+| 17.2 | back to the start state (title, button, moods) |
+| 17.4–18 | the crew shrinks away; 17.5–18 the phone fades out; the loop restarts |
+
+Always: everyone looks at the same point, which eases toward its target at rate 6/s (the last tap; the caret while a
+field is focused, measured from the layout each frame; up at (200, 300) once signed up). Each character leans toward
+it (up to 5°), turns its face toward it, and each pupil springs toward it (k 140, c 8.5) inside its eye, picking up
+momentum from the hops and head shakes (that's the googly wobble). Idle: each body breathes ±1.2% and sways ±1.2°;
+each character blinks every 4.6 s (0.16 s) on its own phase; the sparkles twinkle (50–100% of their size) and turn 20°/s.
+
+### `src/lib/math.ts` (copy exactly)
+```ts
+export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
+/** cubic ease-in-out on 0…1 */
+export const eio = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+/** eased progress of t through [a, b]: 0 before, 1 after */
+export const seg = (t: number, a: number, b: number) => eio(clamp((t - a) / (b - a)));
+```
+
+### `src/lib/spring.ts` (copy exactly)
+```ts
+// A damped spring stepped once per frame (semi-implicit Euler): x chases a target, v is its velocity.
+
+export interface Spring {
+  x: number;
+  v: number;
+  k: number; // stiffness
+  c: number; // damping
+}
+
+export const spring = (k: number, c: number): Spring => ({ x: 0, v: 0, k, c });
+
+export function step(s: Spring, target: number, dt: number) {
+  s.v += (s.k * (target - s.x) - s.c * s.v) * dt;
+  s.x += s.v * dt;
+}
+
+// [stiffness, damping] of every spring in the piece
+export const SPRINGS = {
+  // the crew's moods, shared by all five: worried (the typo), joyful (signed up), relieved (the typo fixed)
+  worry: [140, 20],
+  joy: [260, 30],
+  relief: [90, 17],
+  // each character's body: hop height, lean toward the gaze, head shake, squash and stretch, face turn
+  hop: [230, 14],
+  lean: [70, 13],
+  shake: [300, 10],
+  squash: [360, 17],
+  turn: [80, 14],
+} as const satisfies Record<string, readonly [number, number]>;
+```
+
+### `src/lib/timeline.ts` (copy exactly)
+```ts
+// The demo's script on its 18-second loop: where the finger taps, what's typed when, the error, the fix and the
+// sign-up. Times are seconds into the loop; positions are phone px (the screen is 400 × 860).
+import { EMAIL_FIX, EMAIL_TYPO, NAME, PASSWORD_LENGTH } from "../content";
+import { clamp } from "./math";
+
+export const LOOP = 18;
+export const PHONE_WIDTH = 400; // the screen's width in its own px (the caret is measured against it)
+
+// taps [time, x, y]: a ring flashes there and the crew looks at the last one (unless a caret or the success wins)
+export const TAPS: readonly (readonly [t: number, x: number, y: number])[] = [
+  [1.4, 200, 400], // the name field
+  [2.7, 200, 486], // the email field
+  [4.4, 200, 677], // "Create account": the email is checked…
+  [6.3, 300, 486], // back to the email, after its text
+  [7.2, 200, 588], // the password field
+  [8.7, 200, 677], // "Create account" again
+];
+
+export const AT = {
+  error: 4.55, // the check fails: field red and shaking, hint, the crew flinches and worries
+  errorEnd: 6.6, // the hint has faded (from 6.4)
+  fixed: 6.9, // ".io" is in: green check, the crew relaxes
+  loading: 8.85, // "Creating" with a spinner
+  done: 9.8, // signed up: green button, the crew hops three times and beams
+  title: 9.9, // the title swaps under a blur
+  doneEnd: 17.2, // back to the start state
+  fadeOut: 17.4, // the crew shrinks away (the phone fades from 17.5) before the loop restarts
+} as const;
+
+export const STILL_AT = 12; // the moment reduced motion shows: signed up, the crew beaming
+export const HOPS = [9.8, 10.45, 11.1]; // the three hops; each character 0.07 s after the one before
+export const PRESSES = [4.45, 8.75]; // the button dips under the finger
+
+export interface Beat {
+  n: number; // letters of the name shown
+  e: string; // the email so far
+  p: number; // password dots shown
+  focus: number; // focused field 0–2, or -1
+  err: boolean; // the email error is up
+  errK: number; // the hint's opacity
+  valid: boolean; // the email passed
+  load: boolean; // the button is creating the account
+  done: boolean; // signed up
+}
+
+export function beat(t: number): Beat {
+  const n = Math.floor(clamp((t - 1.6) / 0.7) * NAME.length);
+  const e1 = Math.floor(clamp((t - 2.9) / 1.1) * EMAIL_TYPO.length),
+    e2 = Math.floor(clamp((t - 6.5) / 0.4) * EMAIL_FIX.length);
+  const e = EMAIL_TYPO.slice(0, e1) + EMAIL_FIX.slice(0, e2);
+  const p = Math.floor(clamp((t - 7.4) / 1.0) * PASSWORD_LENGTH);
+  const focus =
+    t >= 1.4 && t < 2.7 ? 0 : t >= 2.7 && t < 4.4 ? 1 : t >= 6.3 && t < 7.2 ? 1 : t >= 7.2 && t < 8.7 ? 2 : -1;
+  const err = t >= AT.error && t < AT.errorEnd;
+  const errK = clamp((t - AT.error) / 0.15) * (1 - clamp((t - 6.4) / 0.3));
+  const valid = t >= AT.fixed;
+  const load = t >= AT.loading && t < AT.done;
+  const done = t >= AT.done && t < AT.doneEnd;
+  return { n, e, p, focus, err, errK, valid, load, done };
+}
+```
+
+### `src/lib/engine.ts` (copy exactly)
+Keep every expression in this order: floating-point results depend on it, and the given order reproduces the
+original design frame for frame. Text is rewritten every frame on purpose (as the original does).
+```ts
+// The loop. React renders the phone once; this finds its parts (data-part / data-member), and one
+// requestAnimationFrame callback reads the time, works out the form's state from the timeline, steps every spring
+// and writes the frame. The rAF timestamp drives two clocks: t, the loop time (the script), and T, the page's own
+// seconds (caret blink, spinner, idle wobble, eye blinks, sweat, hearts, sparkles), so the small cycles drift
+// against the 18 s loop and never repeat exactly. Every expression keeps the concept's order of operations.
+import { COPY, NAME, PASSWORD_DOT, PASSWORD_LENGTH } from "../content";
+import { CREW, INK_RGB, STARS, heartAt, sweatAt, type Member } from "./cast";
+import { clamp, eio, lerp, seg } from "./math";
+import { SPRINGS, spring, step, type Spring } from "./spring";
+import { AT, HOPS, LOOP, PHONE_WIDTH, PRESSES, TAPS, beat } from "./timeline";
+
+interface EyeRig {
+  x: number;
+  y: number;
+  r: number;
+  white: SVGCircleElement;
+  clip: SVGCircleElement;
+  pupil: SVGCircleElement;
+  lid: SVGRectElement;
+  happy: SVGPathElement;
+  brow: SVGPathElement;
+  // the googly pupil: offset from the eye's centre and its velocity
+  px: number;
+  py: number;
+  vx: number;
+  vy: number;
+}
+
+interface Rig {
+  m: Member;
+  root: SVGGElement;
+  face: SVGGElement;
+  eyes: EyeRig[];
+  mouth: SVGPathElement;
+  sweat: SVGPathElement;
+  blush: SVGPathElement;
+  heart: SVGPathElement;
+  tongue: SVGEllipseElement;
+  sweatAt: [number, number];
+  heartAt: [number, number];
+  hop: Spring;
+  lean: Spring;
+  shake: Spring;
+  sq: Spring;
+  turnX: Spring;
+  turnY: Spring;
+}
+
+const make = (s: readonly [number, number]) => spring(s[0], s[1]);
+
+/**
+ * Runs the piece inside `root` (the phone). With `still`, it plays the loop up to that many seconds at once and
+ * holds that frame instead (reduced motion). Returns a function that stops it.
+ */
+export function run(root: HTMLElement, still?: number): () => void {
+  const one = <E extends Element>(part: string, scope: ParentNode = root) =>
+    scope.querySelector<E>(`[data-part="${part}"]`)!;
+  const all = <E extends Element>(part: string) => [...root.querySelectorAll<E>(`[data-part="${part}"]`)];
+
+  const fields = all<HTMLElement>("field");
+  const placeholders = fields.map((f) => one<HTMLElement>("placeholder", f));
+  const values = fields.map((f) => one<HTMLElement>("value", f));
+  const carets = fields.map((f) => one<HTMLElement>("caret", f));
+  const check = one<HTMLElement>("check");
+  const error = one<HTMLElement>("error");
+  const strength = one<HTMLElement>("strength");
+  const button = one<HTMLElement>("button");
+  const label = one<HTMLElement>("button-label");
+  const spinner = one<SVGSVGElement>("spinner");
+  const title = one<HTMLElement>("title");
+  const subtitle = one<HTMLElement>("subtitle");
+  const tap = one<HTMLElement>("tap");
+  const stars = all<SVGGElement>("star");
+
+  const rigs: Rig[] = CREW.map((m) => {
+    const g = root.querySelector<SVGGElement>(`[data-member="${m.id}"]`)!;
+    return {
+      m,
+      root: g,
+      face: one<SVGGElement>("face", g),
+      eyes: [...g.querySelectorAll<SVGGElement>('[data-part="eye"]')].map((eg, k) => ({
+        x: m.eyes[k][0],
+        y: m.eyes[k][1],
+        r: m.eyes[k][2],
+        white: one<SVGCircleElement>("white", eg),
+        clip: one<SVGCircleElement>("clip", eg),
+        pupil: one<SVGCircleElement>("pupil", eg),
+        lid: one<SVGRectElement>("lid", eg),
+        happy: one<SVGPathElement>("happy", eg),
+        brow: one<SVGPathElement>("brow", eg),
+        px: 0,
+        py: 0,
+        vx: 0,
+        vy: 0,
+      })),
+      mouth: one<SVGPathElement>("mouth", g),
+      sweat: one<SVGPathElement>("sweat", g),
+      blush: one<SVGPathElement>("blush", g),
+      heart: one<SVGPathElement>("heart", g),
+      tongue: one<SVGEllipseElement>("tongue", g),
+      sweatAt: sweatAt(m),
+      heartAt: heartAt(m),
+      hop: make(SPRINGS.hop),
+      lean: make(SPRINGS.lean),
+      shake: make(SPRINGS.shake),
+      sq: make(SPRINGS.squash),
+      turnX: make(SPRINGS.turn),
+      turnY: make(SPRINGS.turn),
+    };
+  });
+
+  // the crew's shared moods
+  const worry = make(SPRINGS.worry),
+    joy = make(SPRINGS.joy),
+    relief = make(SPRINGS.relief);
+  let start: number | null = null,
+    last: number | null = null,
+    prev: number | null = null; // last frame's loop time
+  const look = [200, 420]; // where everyone looks, phone px (eases toward the target)
+
+  // text is rewritten every frame, as the concept does (it keeps Chrome's repaints, and so its pixels, identical)
+  const text = (el: Element, s: string) => {
+    el.textContent = s;
+  };
+  // the caret's centre in phone px, measured from the layout (the stage may be scaled)
+  const caretAt = (i: number): [number, number] => {
+    const k = carets[i].getBoundingClientRect(),
+      p = root.getBoundingClientRect();
+    const sc = p.width / PHONE_WIDTH;
+    return [(k.left - p.left) / sc, (k.top - p.top) / sc + 10];
+  };
+
+  const draw = (now: number) => {
+    const T = now / 1000;
+    if (start === null) start = T;
+    const dt = last === null ? 1 / 60 : Math.min(0.05, T - last);
+    last = T;
+    const t = (T - start) % LOOP;
+    const S = beat(t);
+
+    // the form
+    text(values[0], NAME.slice(0, S.n));
+    placeholders[0].hidden = !!S.n;
+    text(values[1], S.e);
+    placeholders[1].hidden = !!S.e;
+    text(values[2], PASSWORD_DOT.repeat(S.p));
+    placeholders[2].hidden = !!S.p;
+    const blinkC = Math.floor(T * 2) % 2;
+    [0, 1, 2].forEach((i) => {
+      carets[i].style.opacity = String(S.focus === i ? blinkC : 0);
+      fields[i].dataset.state = i === 1 && S.err ? "error" : S.focus === i ? "focus" : "";
+    });
+    {
+      const u = clamp((t - AT.error) / 0.55); // the email field shakes: 2.5 swings, 8 px, dying out
+      fields[1].style.transform = `translateX(${(Math.sin(u * Math.PI * 5) * 8 * (1 - u)).toFixed(2)}px)`;
+    }
+    error.style.opacity = String(S.errK);
+    check.style.opacity = S.valid ? "1" : "0";
+    check.style.transform = `scale(${S.valid ? 1 : 0.5})`;
+    strength.style.width = (S.p / PASSWORD_LENGTH) * 100 + "%";
+    strength.dataset.level = S.p < 4 ? "weak" : "strong";
+    const pr = Math.max(0, 1 - Math.min(Math.abs(t - PRESSES[0]), Math.abs(t - PRESSES[1])) / 0.12);
+    button.style.transform = `scale(${1 - 0.05 * pr})`;
+    spinner.dataset.on = String(S.load);
+    spinner.style.transform = `rotate(${T * 540}deg)`;
+    text(label, S.done ? COPY.buttonDone : S.load ? COPY.buttonLoading : COPY.button);
+    button.dataset.done = String(S.done);
+    const tw = Math.max(0, 1 - Math.abs(t - AT.title) / 0.25);
+    text(title, t > AT.title && t < AT.doneEnd ? COPY.titleDone : COPY.title);
+    title.style.filter = tw > 0.02 ? `blur(${tw * 8}px)` : "none";
+    text(
+      subtitle,
+      t > AT.title && t < AT.doneEnd
+        ? COPY.subtitleDone
+        : t > AT.error && t < AT.errorEnd
+          ? COPY.subtitleError
+          : COPY.subtitle,
+    );
+
+    // where everyone looks: the caret while typing, the last tap otherwise, up at the title once signed up
+    let tg: [number, number] = [200, 520];
+    for (const [tt, x, y] of TAPS) if (t >= tt) tg = [x, y];
+    if (S.focus >= 0) tg = caretAt(S.focus);
+    if (S.done) tg = [200, 300];
+    look[0] += (tg[0] - look[0]) * Math.min(1, dt * 6);
+    look[1] += (tg[1] - look[1]) * Math.min(1, dt * 6);
+
+    // the tap ring: grows from 0.6× to 1.2× and fades in and out over 0.45 s
+    let tp = false;
+    for (const [tt, x, y] of TAPS) {
+      const u = (t - tt) / 0.45;
+      if (u > 0 && u < 1) {
+        tap.style.left = x - 22 + "px";
+        tap.style.top = y - 22 + "px";
+        tap.style.opacity = String(Math.sin(Math.PI * u));
+        tap.style.transform = `scale(${0.6 + 0.6 * u})`;
+        tp = true;
+      }
+    }
+    if (!tp) tap.style.opacity = "0";
+
+    // the crew
+    const fadeOut = 1 - seg(t, AT.fadeOut, LOOP);
+    step(worry, S.err ? 1 : 0, dt);
+    step(joy, S.done ? 1 : 0, dt);
+    step(relief, S.valid && !S.done ? 1 : 0, dt);
+    const er = clamp(worry.x, 0, 1.2),
+      jy = clamp(joy.x, 0, 1.2),
+      okk = clamp(relief.x, 0, 1.2);
+    const pt = prev ?? t;
+    prev = t;
+    const crossed = (x: number) => pt < x && t >= x;
+    rigs.forEach((c, ci) => {
+      const m = c.m;
+      // kicks: a flinch and a "no-no" head shake on the error, a small bounce on the fix, three hops on success
+      if (crossed(AT.error + ci * 0.04)) {
+        c.shake.v += (ci % 2 ? -1 : 1) * 260;
+        c.sq.v -= 7;
+      }
+      if (crossed(AT.fixed + ci * 0.05)) {
+        c.sq.v += 4;
+      }
+      for (const h of HOPS)
+        if (crossed(h + ci * 0.07)) {
+          c.hop.v -= 420;
+          c.sq.v -= 10;
+        }
+      if (t < pt) {
+        c.hop.x = c.hop.v = 0;
+        c.shake.x = c.shake.v = 0;
+      }
+      step(c.hop, 0, dt);
+      step(c.shake, 0, dt);
+      step(c.sq, 0, dt);
+      // pop in with a little overshoot
+      const pop = clamp((t - m.delay) / 0.6);
+      const ps = pop < 1 ? eio(pop) * (1 + Math.sin(pop * Math.PI) * 0.16) : 1;
+      // lean toward what everyone is looking at
+      const dx = look[0] - m.x,
+        dy = look[1] - m.y;
+      step(c.lean, clamp(dx / 300, -1, 1) * 5, dt);
+      // stretch on the way up, squash on kicks; a slow breathing wobble; worry flattens a little
+      const vy = c.hop.v;
+      const stretch = clamp(-vy / 1800, -0.12, 0.14) + c.sq.x * 0.012;
+      const sx = ps * fadeOut * (1 - stretch * 0.6) * (1 + Math.sin(T * 2 + ci) * 0.012),
+        sy = ps * fadeOut * (1 + stretch) * (1 - er * 0.04) * (1 + Math.sin(T * 2 + ci + 1) * 0.012);
+      c.root.setAttribute(
+        "transform",
+        `translate(${m.x} ${m.y + c.hop.x * 0.06}) rotate(${m.rot + c.lean.x + c.shake.x * 0.06 + Math.sin(T * 1.1 + ci) * 1.2}) scale(${sx.toFixed(4)},${sy.toFixed(4)})`,
+      );
+      // the face turns toward the target: features slide a little inside the body (fake 3D)
+      const ang = (-m.rot * Math.PI) / 180,
+        rx0 = dx * Math.cos(ang) - dy * Math.sin(ang),
+        ry0 = dx * Math.sin(ang) + dy * Math.cos(ang),
+        dd = Math.hypot(rx0, ry0) || 1;
+      step(c.turnX, (rx0 / dd) * 7, dt);
+      step(c.turnY, (ry0 / dd) * 5, dt);
+      c.face.setAttribute("transform", `translate(${c.turnX.x.toFixed(2)} ${c.turnY.x.toFixed(2)})`);
+      c.eyes.forEach((e, k) => {
+        const ex = look[0] - (m.x + e.x),
+          ey = look[1] - (m.y + e.y);
+        const rx = ex * Math.cos(ang) - ey * Math.sin(ang),
+          ry = ex * Math.sin(ang) + ey * Math.cos(ang);
+        const d = Math.hypot(rx, ry) || 1,
+          reach = e.r * 0.42;
+        const tx = (rx / d) * reach * Math.min(1, d / 70),
+          ty = (ry / d) * reach * Math.min(1, d / 70);
+        // googly: the pupil springs toward its target and carries momentum from the body's hops and shakes
+        e.vx += (140 * (tx - e.px) - 8.5 * e.vx) * dt;
+        e.vy += (140 * (ty - e.py) - 8.5 * e.vy) * dt + c.hop.v * 0.0016;
+        e.vx += c.shake.v * 0.0012;
+        e.px += e.vx * dt;
+        e.py += e.vy * dt;
+        const pr = Math.hypot(e.px, e.py);
+        if (pr > reach * 1.15) {
+          e.px *= (reach * 1.15) / pr;
+          e.py *= (reach * 1.15) / pr;
+        }
+        const pupR = e.r * (0.52 - 0.12 * er + 0.04 * okk); // worry shrinks the pupils, relief widens them
+        e.pupil.setAttribute("cx", e.px.toFixed(2));
+        e.pupil.setAttribute("cy", e.py.toFixed(2));
+        e.pupil.setAttribute("r", pupR.toFixed(2));
+        // a blink every 4.6 s (0.16 s long), each character on its own phase; worry drops the lids 30%
+        const ph = (T + ci * 0.83) % 4.6,
+          bl = ph < 0.16 ? Math.sin((ph / 0.16) * Math.PI) : 0;
+        const lidH = Math.max(bl, er * 0.3);
+        e.lid.setAttribute("height", ((2 * e.r + 4) * lidH).toFixed(2));
+        // joy swaps the eye for a happy arc
+        const hj = clamp(jy);
+        [e.white, e.pupil, e.lid].forEach((z) => z.setAttribute("opacity", (1 - hj).toFixed(3)));
+        e.happy.setAttribute("opacity", hj.toFixed(3));
+        // worry widens the eyes 10% and tilts the brows in
+        const big = 1 + er * 0.1;
+        e.white.setAttribute("r", String(e.r * big));
+        e.clip.setAttribute("r", String(e.r * big + 1.5));
+        const side = c.eyes.length === 1 ? 0 : k === 0 ? 1 : -1;
+        e.brow.setAttribute("opacity", clamp(er).toFixed(3));
+        e.brow.setAttribute("transform", `translate(0 ${(-3 * er).toFixed(2)}) rotate(${(side * -18 * er).toFixed(2)})`);
+      });
+      {
+        const sw = (T * 0.9 + ci * 0.3) % 1; // a sweat drop runs down and fades, over and over
+        c.sweat.setAttribute("transform", `translate(${c.sweatAt[0]} ${(c.sweatAt[1] + sw * 14).toFixed(1)})`);
+        c.sweat.setAttribute("opacity", (clamp(er) * (1 - sw)).toFixed(3));
+        c.blush.setAttribute("opacity", (clamp(jy) * 0.9).toFixed(3));
+        const hf = (T * 0.7 + ci * 0.37) % 1; // a heart floats up, sways and grows
+        c.heart.setAttribute(
+          "transform",
+          `translate(${(c.heartAt[0] + Math.sin(hf * 6) * 3).toFixed(1)} ${(c.heartAt[1] - hf * 22).toFixed(1)}) scale(${(0.8 + 0.3 * hf).toFixed(2)})`,
+        );
+        c.heart.setAttribute("opacity", (clamp(jy) * Math.sin(Math.PI * hf)).toFixed(3));
+      }
+      // the mouth: one closed shape that morphs worried → relieved → open grin (filled, with a tongue)
+      const [mx, my, mw] = m.mouth;
+      const sm = lerp(0.25, -0.85, clamp(er)) * (1 - Math.max(okk * 0.7, jy)) + Math.max(okk * 0.55, jy);
+      const op = clamp(jy);
+      const w = mw * (1 + 0.15 * jy - 0.15 * er),
+        cy1 = my + w * 0.85 * sm + op * w * 0.5,
+        cy2 = my + op * w * 0.25;
+      c.mouth.setAttribute(
+        "d",
+        `M${(mx - w).toFixed(1)} ${my} Q${mx} ${cy1.toFixed(1)} ${(mx + w).toFixed(1)} ${my} Q${mx} ${cy2.toFixed(1)} ${(mx - w).toFixed(1)} ${my}Z`,
+      );
+      c.mouth.setAttribute("fill", `rgba(${INK_RGB},${op.toFixed(3)})`);
+      c.tongue.setAttribute("cx", String(mx));
+      c.tongue.setAttribute("cy", (my + w * 0.6 * op).toFixed(1));
+      c.tongue.setAttribute("opacity", (op * 0.9).toFixed(3));
+      c.tongue.setAttribute("rx", (w * 0.45 * op).toFixed(2));
+    });
+
+    // sparkles twinkle and turn; they burst bigger on success
+    stars.forEach((g, i) => {
+      const s = STARS[i];
+      const tw = 0.75 + 0.25 * Math.sin(T * 3 + i * 1.7);
+      const b = 1 + jy * (0.6 + 0.4 * Math.sin(T * 9 + i));
+      g.setAttribute("transform", `translate(${s[0]} ${s[1]}) rotate(${T * 20 + i * 30}) scale(${tw * b * fadeOut})`);
+    });
+    root.style.opacity = String(seg(t, 0, 0.4) * (1 - seg(t, 17.5, LOOP)));
+  };
+
+  if (still !== undefined) {
+    for (let k = 0; k <= Math.round(still * 60); k++) draw((k * 1000) / 60);
+    return () => {};
+  }
+  let raf = 0;
+  const loop = (now: number) => {
+    draw(now);
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+  return () => cancelAnimationFrame(raf);
+}
+```
+
+### Reduced motion
+Under `prefers-reduced-motion: reduce` (read once at start), the engine plays the loop up to 12.0 s at once, in
+1/60 s steps, and holds that frame: signed up, "You're in, Mira!" / "Welcome aboard", the crew beaming with happy
+eyes, blush, grins and hearts. Nothing moves after that.
+
+## Build order
+1. Set up the project, delete the leftovers, add `strict`, then `index.html`, `main.tsx`, `App.tsx`, `content.ts`,
+   `tokens.css` and `global.css`.
+2. Add `math.ts`, `shapes.ts`, `cast.ts`, `stage.ts`, then `Stage`, `Phone`, `SignUp` and `Crew` with their CSS, and
+   an `Oglet.tsx` without its effect (just `<Stage><Phone ref={phone} /></Stage>`). The phone is still invisible
+   (opacity 0): to check the layout, set `.phone`'s opacity to 1 for a moment: the form at rest, and the crew drawn
+   untransformed at the screen's top-left corner (the engine places them), and all three carets showing (the engine
+   hides them). Put the opacity back to 0.
+3. Add `spring.ts`, `timeline.ts`, `fonts.ts`, `engine.ts` and the effect in `Oglet.tsx`. Check the loop against
+   the table above, beat by beat, then the googly gaze.
+4. Check the other window sizes and reduced motion.
+5. Compare with this description section by section and fix the differences.
+After each step: run the project and check it before going on.
+
+## Done when
+- [ ] At a 1080 × 1080 window: paper `#e6e1d8` everywhere; the phone's screen spans x 340–740, y 110–970, with a
+      black ring and a soft purple shadow below it. "Join the crew" is centred at x 540 near y 400; the three fields'
+      boxes span x 368–712 at y 482–538, 568–624 and 670–726; the button y 758–816.
+- [ ] The crew: the cookie's centre at (408, 260), the bean's at (680, 260) (it runs off the screen's right edge), the
+      sun's at (546, 288), the wobble's at (374, 930) and the pebble's at (690, 980) (both cut by the screen's bottom
+      edge), the wobble and the pebble over the form's bottom, the others behind the title.
+- [ ] The loop runs every 18.0 s: the title shows "You're in, Mira!" 9.9 s into each loop (about 10.7 s after the
+      page loads, once the font is in) and "Join the crew" again from 17.2 s; every beat in the table above happens at
+      its time.
+- [ ] While "Mira" and the email type, every pupil follows the caret along the field; on the error the crew shakes
+      and frowns, and sweat drops run; on the fix they smile; on success they hop three times and beam.
+- [ ] Every Outfit weight loads (no fallback font once the demo starts). If Google Fonts can't be reached the demo
+      still starts, on the fallback font: at once when the stylesheet is refused, after at most 3 s when the font
+      files stall. (A stylesheet request that hangs holds the whole page, as any render-blocking `<link>` does.)
+- [ ] At 1440 × 900, 1280 × 720, 1920 × 1080 and 2560 × 1080 the square fits the height, centred; at 390 × 844 and
+      768 × 1024 the stage fills the window's height, so the phone is about 80% of it (312 and 379 px wide); nothing
+      is ever cut off but paper, and nothing scrolls (also at 375 × 667 and 667 × 375).
+- [ ] Reduced motion: the signed-up still at 12 s; nothing moves.
+- [ ] One animation-frame loop (about 60 calls a second, also in development under StrictMode); no console errors.
+
+## Make it yours
+- **Copy:** `src/content.ts`: the name, the email typo and its fix, the password length, every label and message.
+  The success title uses the name.
+- **Story:** `src/lib/timeline.ts`: where and when the finger taps (`TAPS`), when each field types (in `beat`), when
+  the error, the fix, the loading and the success happen (`AT`), the hops (`HOPS`), the button presses (`PRESSES`),
+  the loop length (`LOOP`) and the reduced-motion moment (`STILL_AT`).
+- **The crew:** `src/lib/cast.ts`: each character's body, colour, place, tilt, eyes, mouth, layer and pop-in delay;
+  the ink, eye white and tongue colours; the sparkles. How bouncy they are: `SPRINGS` in `src/lib/spring.ts`.
+- **Look:** `src/styles/tokens.css` for the paper, the phone, the form's colours, sizes and type.

@@ -1,0 +1,300 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #000000;
+    color: #ffffff;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- FolioQR Interactive Isometric Hero & Bento Theme ---------- */
+:root {
+  --color-fqr-page: #000000;
+  --color-fqr-surface: #0b0b0d;
+  --color-fqr-ink: #ffffff;
+  --color-fqr-muted: rgba(255, 255, 255, 0.58);
+  --color-fqr-line: rgba(255, 255, 255, 0.14);
+  --color-fqr-accent: #68ef3f;
+  --color-fqr-cobalt: #2e43ff;
+  --color-fqr-cobalt-soft: #a9b2ff;
+  --color-fqr-copper: #ffb37a;
+}
+
+.folio-root {
+  --fqr-gutter: 20px;
+  --fqr-nav-space: 72px;
+}
+
+@media (min-width: 640px) {
+  .folio-root {
+    --fqr-gutter: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .folio-root {
+    --fqr-gutter: 56px;
+  }
+}
+
+.folio-frame {
+  padding-left: var(--fqr-gutter);
+  padding-right: var(--fqr-gutter);
+}
+
+.folio-hero {
+  min-height: calc(100dvh - var(--fqr-nav-space));
+}
+
+@media (max-width: 1023px) {
+  .folio-hero {
+    min-height: 0;
+  }
+}
+
+.folio-h1 {
+  font-size: clamp(2.15rem, 1.2rem + 2.35vw, 3.65rem);
+  line-height: 1.07;
+  letter-spacing: -0.035em;
+}
+
+.folio-bg {
+  background-color: var(--color-fqr-page);
+}
+
+.folio-halo {
+  border-radius: 9999px;
+  background-color: rgb(255 255 255 / 0.025);
+  border: 1px solid rgb(255 255 255 / 0.05);
+}
+
+.folio-floor {
+  opacity: 0.24;
+}
+
+.folio-floor-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 400ms ease;
+  will-change: transform, opacity;
+}
+
+.folio-floor-lit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+[data-spot='on'] > .folio-floor-spot {
+  opacity: 0.72;
+}
+
+.folio-fade-edge {
+  opacity: 1;
+}
+
+.folio-nav-bar {
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  background-color: rgb(11 11 12 / 0.88);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition:
+    background-color 280ms ease,
+    border-color 280ms ease,
+    box-shadow 280ms ease;
+}
+
+.folio-nav-bar-scrolled {
+  background-color: rgb(11 11 12 / 0.96);
+  border-bottom-color: rgb(255 255 255 / 0.18);
+  box-shadow: 0 8px 28px -12px rgb(0 0 0 / 0.8);
+}
+
+/* 3D Label Flip on Hover */
+.folio-flip {
+  perspective: 600px;
+}
+
+.folio-flip-box {
+  --d: 0.75em;
+  display: inline-grid;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--d) * -1)) rotateX(0deg);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.folio-flip-face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  height: 1.5em;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.5em;
+  backface-visibility: hidden;
+  transform: translateZ(var(--d));
+}
+
+.folio-flip-back {
+  transform: rotateX(-90deg) translateZ(var(--d));
+}
+
+.folio-flip:hover .folio-flip-box,
+.folio-flip:focus-visible .folio-flip-box {
+  transform: translateZ(calc(var(--d) * -1)) rotateX(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-flip-box {
+    transition: none;
+  }
+  .folio-flip:hover .folio-flip-box,
+  .folio-flip:focus-visible .folio-flip-box {
+    transform: translateZ(calc(var(--d) * -1));
+  }
+}
+
+.folio-rise {
+  animation: folio-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.folio-enter {
+  animation: folio-enter 1000ms cubic-bezier(0.22, 1, 0.36, 1) 220ms backwards;
+}
+
+@keyframes folio-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@keyframes folio-enter {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-rise,
+  .folio-enter {
+    animation: none;
+  }
+}
+
+@keyframes folio-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(var(--fqr-float, 8) * -1px));
+  }
+}
+
+.folio-float {
+  animation: folio-float var(--fqr-float-seconds, 6.5s) ease-in-out infinite alternate;
+}
+
+@keyframes folio-seam {
+  from {
+    opacity: 0.76;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.folio-seam-pulse {
+  animation: folio-seam 4.8s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-float,
+  .folio-seam-pulse {
+    animation: none;
+  }
+}
+
+.folio-stage-card {
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 1.25rem;
+  background: rgb(14 14 18 / 0.92);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.5),
+    0 16px 36px -18px rgb(0 0 0 / 0.85),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transition:
+    border-color 280ms ease,
+    box-shadow 280ms ease;
+}
+
+.folio-stage-card-lit {
+  border-color: rgb(104 239 63 / 0.72);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.6),
+    0 18px 40px -18px rgb(104 239 63 / 0.28),
+    inset 0 1px 0 rgb(104 239 63 / 0.24);
+}
+
+@container (max-width: 640px) {
+  .folio-stage-apps {
+    display: none;
+  }
+}
+
+.qr-print-portal {
+  display: none;
+}
+
+@media print {
+  body.printing-qr-cards > *:not(.qr-print-portal) {
+    display: none !important;
+  }
+
+  body.printing-qr-cards {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-qr-cards > .qr-print-portal {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16mm;
+    width: 100%;
+    padding: 10mm;
+    background: #ffffff;
+  }
+
+  .qr-print-card-sheet {
+    width: 90mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+
