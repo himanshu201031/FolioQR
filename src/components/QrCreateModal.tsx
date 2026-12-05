@@ -50,7 +50,6 @@ export function QrCreateModal(props: {
         '/api/qr-codes',
         {
           method: 'POST',
-          requireAuth: true,
           body: JSON.stringify(payload),
         }
       );

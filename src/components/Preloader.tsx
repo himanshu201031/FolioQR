@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 
@@ -16,11 +18,12 @@ function shouldSkipPreloader(pathname: string): boolean {
 
 export function Preloader() {
   const reduceMotion = useReducedMotion() ?? false;
-  const [phase, setPhase] = useState<'loading' | 'fading' | 'done'>(() => {
-    if (typeof window === 'undefined') return 'done';
-    return shouldSkipPreloader(window.location.pathname) ? 'done' : 'loading';
-  });
+  const [phase, setPhase] = useState<'loading' | 'fading' | 'done'>('done');
   const [progress, setProgress] = useState<number>(reduceMotion ? 100 : 28);
+
+  useEffect(() => {
+    if (!shouldSkipPreloader(window.location.pathname)) setPhase('loading');
+  }, []);
 
   useEffect(() => {
     if (phase !== 'loading') return;

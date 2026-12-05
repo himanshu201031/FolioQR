@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 import { ArrowUpRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 
 const CROWD_SPRITE_SRC =
   'https://cdn.21st.dev/assets/localized/abdb8990a7bef8c2f5af3e45f0a3c969c4b0603fba8be92e81347de4ea4e1ed7.png';
@@ -437,7 +437,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-end">
           <div className="md:col-span-6">
             <Link
-              to="/"
+              href="/"
               className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-white"
             >
               <span>FolioQR</span>
@@ -486,7 +486,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
                 </li>
                 <li>
                   <Link
-                    to={isSignedIn ? workspacePath : '/login'}
+                    href={isSignedIn ? workspacePath : '/login'}
                     className="inline-flex items-center gap-1 hover:text-[#68EF3F] transition-colors"
                   >
                     <span>{isSignedIn ? 'Open Workspace' : 'Account Sign In'}</span>
@@ -496,7 +496,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
                 {!isSignedIn && (
                   <li>
                     <Link
-                      to="/signup"
+                      href="/signup"
                       className="inline-flex items-center gap-1 hover:text-[#68EF3F] transition-colors"
                     >
                       <span>Create Account</span>
@@ -542,7 +542,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
             <span aria-hidden="true" className="text-white/25">
               ·
             </span>
-            <Link to={isSignedIn ? workspacePath : '/login'} className="hover:text-white transition-colors">
+            <Link href={isSignedIn ? workspacePath : '/login'} className="hover:text-white transition-colors">
               {isSignedIn ? 'Workspace' : 'Sign In'}
             </Link>
             {!isSignedIn && (
@@ -550,7 +550,7 @@ export function FolioFooter({ isSignedIn, workspacePath }: FolioFooterProps) {
                 <span aria-hidden="true" className="text-white/25">
                   ·
                 </span>
-                <Link to="/signup" className="hover:text-[#68EF3F] transition-colors">
+                <Link href="/signup" className="hover:text-[#68EF3F] transition-colors">
                   Sign Up
                 </Link>
               </>

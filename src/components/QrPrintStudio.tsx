@@ -96,7 +96,6 @@ export function QrPrintStudio(props: {
     try {
       const res = await apiFetch<{ qrCode: QrCodeDto }>(`/api/qr-codes/${qrCode.id}/template`, {
         method: 'PATCH',
-        requireAuth: true,
         body: JSON.stringify({ templateId }),
       });
       onTemplateSaved?.(res.qrCode);

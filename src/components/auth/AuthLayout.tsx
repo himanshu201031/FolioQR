@@ -1,8 +1,9 @@
 import { ArrowLeft, Play, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import type { AuthShowcaseMode } from '../../lib/oglet/content';
 import type { LiveShowcaseState } from '../../lib/oglet/engine';
+import { isAdminPath } from '../../lib/validation/auth';
 import { OgletPhoneShowcase } from './OgletPhoneShowcase';
 
 interface AuthLayoutProps {
@@ -24,6 +25,7 @@ export function AuthLayout({
 }: AuthLayoutProps) {
   const nextQuery = nextPath ? `?next=${encodeURIComponent(nextPath)}` : '';
   const hasUserInteraction = Boolean(liveState?.active) || demoForced;
+  const allowSignup = !isAdminPath(nextPath);
 
   return (
     <div className="min-h-screen bg-black text-white flex flex-col">
@@ -31,7 +33,7 @@ export function AuthLayout({
       <header className="border-b border-white/[0.12] bg-[#070709]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
           <Link
-            to="/"
+            href="/"
             className="flex items-center gap-2.5 text-white font-display text-lg font-bold tracking-tight whitespace-nowrap shrink-0"
           >
             <svg
@@ -79,34 +81,36 @@ export function AuthLayout({
           </Link>
 
           {/* Segmented Mode Switch */}
-          <nav
-            aria-label="Authentication mode"
-            className="hidden sm:flex items-center gap-1 p-1 bg-[#141418] border border-white/[0.12] rounded-xl"
-          >
-            <Link
-              to={`/login${nextQuery}`}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                mode === 'signin'
-                  ? 'bg-[#68EF3F] text-[#0B0B0C]'
-                  : 'text-white/65 hover:text-white'
-              }`}
+          {allowSignup && (
+            <nav
+              aria-label="Authentication mode"
+              className="hidden sm:flex items-center gap-1 p-1 bg-[#141418] border border-white/[0.12] rounded-xl"
             >
-              Sign In
-            </Link>
-            <Link
-              to={`/signup${nextQuery}`}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                mode === 'signup'
-                  ? 'bg-[#68EF3F] text-[#0B0B0C]'
-                  : 'text-white/65 hover:text-white'
-              }`}
-            >
-              Sign Up
-            </Link>
-          </nav>
+              <Link
+                href={`/login${nextQuery}`}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                  mode === 'signin'
+                    ? 'bg-[#68EF3F] text-[#0B0B0C]'
+                    : 'text-white/65 hover:text-white'
+                }`}
+              >
+                Sign In
+              </Link>
+              <Link
+                href={`/signup${nextQuery}`}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                  mode === 'signup'
+                    ? 'bg-[#68EF3F] text-[#0B0B0C]'
+                    : 'text-white/65 hover:text-white'
+                }`}
+              >
+                Sign Up
+              </Link>
+            </nav>
+          )}
 
           <Link
-            to="/"
+            href="/"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-white/65 hover:text-[#68EF3F] transition-colors whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -122,28 +126,30 @@ export function AuthLayout({
           <section className="lg:col-span-6 bg-[#0D0D10] border border-white/[0.12] rounded-3xl p-6 sm:p-9 flex flex-col justify-between">
             <div>
               {/* Mobile Segmented Switch */}
-              <div className="sm:hidden flex items-center gap-1 p-1 bg-[#141418] border border-white/[0.12] rounded-xl mb-6">
-                <Link
-                  to={`/login${nextQuery}`}
-                  className={`flex-1 text-center py-2 text-xs font-semibold rounded-lg transition-colors ${
-                    mode === 'signin'
-                      ? 'bg-[#68EF3F] text-[#0B0B0C]'
-                      : 'text-white/65 hover:text-white'
-                  }`}
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to={`/signup${nextQuery}`}
-                  className={`flex-1 text-center py-2 text-xs font-semibold rounded-lg transition-colors ${
-                    mode === 'signup'
-                      ? 'bg-[#68EF3F] text-[#0B0B0C]'
-                      : 'text-white/65 hover:text-white'
-                  }`}
-                >
-                  Sign Up
-                </Link>
-              </div>
+              {allowSignup && (
+                <div className="sm:hidden flex items-center gap-1 p-1 bg-[#141418] border border-white/[0.12] rounded-xl mb-6">
+                  <Link
+                    href={`/login${nextQuery}`}
+                    className={`flex-1 text-center py-2 text-xs font-semibold rounded-lg transition-colors ${
+                      mode === 'signin'
+                        ? 'bg-[#68EF3F] text-[#0B0B0C]'
+                        : 'text-white/65 hover:text-white'
+                    }`}
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    href={`/signup${nextQuery}`}
+                    className={`flex-1 text-center py-2 text-xs font-semibold rounded-lg transition-colors ${
+                      mode === 'signup'
+                        ? 'bg-[#68EF3F] text-[#0B0B0C]'
+                        : 'text-white/65 hover:text-white'
+                    }`}
+                  >
+                    Sign Up
+                  </Link>
+                </div>
+              )}
 
               {children}
             </div>

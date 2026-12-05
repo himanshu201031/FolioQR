@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -416,7 +416,7 @@ export function StorylineShowcase({ isSignedIn }: { isSignedIn: boolean }) {
                       </a>
                     ) : (
                       <Link
-                        to={targetHref}
+                        href={targetHref}
                         className={`inline-flex items-center gap-1 text-xs font-semibold ${chapter.badgeText} hover:underline whitespace-nowrap shrink-0`}
                       >
                         <span>{chapter.ctaLabel}</span>
@@ -478,7 +478,7 @@ export function StorylineShowcase({ isSignedIn }: { isSignedIn: boolean }) {
                     </a>
                   ) : (
                     <Link
-                      to={targetHref}
+                      href={targetHref}
                       className={`inline-flex items-center gap-1 text-xs font-semibold ${chapter.badgeText} whitespace-nowrap`}
                     >
                       <span>{chapter.ctaLabel}</span>

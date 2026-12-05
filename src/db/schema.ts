@@ -24,12 +24,37 @@ export interface TemplateThemeConfig {
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   uid: text('uid').notNull().unique(),
-  email: text('email').notNull(),
+  email: text('email').notNull().unique(),
   displayName: text('display_name'),
-  role: text('role').notNull().default('customer'), // 'admin' | 'customer'
+  role: text('role').notNull().default('customer'), // always 'customer'; admins live in the admins table
+  passwordHash: text('password_hash'), // scrypt "salt:hash"; null for Google-only accounts
+  googleSub: text('google_sub').unique(), // Google account ID once linked
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
+
+// Console administrators. Being an admin means having a row here; there is no self-service sign-up.
+export const admins = pgTable('admins', {
+  id: serial('id').primaryKey(),
+  uid: text('uid').notNull().unique(),
+  email: text('email').notNull().unique(),
+  displayName: text('display_name'),
+  passwordHash: text('password_hash').notNull(), // scrypt "salt:hash"
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: serial('id').primaryKey(),
+    tokenHash: text('token_hash').notNull().unique(), // SHA-256 of the cookie token
+    userUid: text('user_uid').notNull(), // users.uid or admins.uid
+    expiresAt: timestamp('expires_at').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_sessions_user_uid').on(table.userUid)]
+);
 
 export const businesses = pgTable(
   'businesses',
@@ -148,7 +173,7 @@ export const qrCodes = pgTable(
     publicCode: text('public_code').notNull().unique(),
     category: text('category').notNull(), // 'google_review' | 'social_media' | 'custom_url'
     platform: text('platform'), // optional social media platform
-    ownerUid: text('owner_uid'), // Firebase Auth UID of assigned/owning customer
+    ownerUid: text('owner_uid'), // users.uid of assigned/owning customer
     businessId: integer('business_id').references(() => businesses.id, { onDelete: 'set null' }),
     hubMode: boolean('hub_mode').notNull().default(false),
     createdByUid: text('created_by_uid').notNull(),

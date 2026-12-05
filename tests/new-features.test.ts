@@ -1,4 +1,3 @@
-import express from 'express';
 import http from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -40,52 +39,15 @@ const changeReqState = {
   nextId: 1,
 };
 
-vi.mock('../src/server/middleware/auth.ts', () => ({
-  optionalAuth: (_req: any, _res: any, next: any) => next(),
-  requireAuth: (req: any, res: any, next: any) => {
-    if (req.headers.authorization === 'Bearer customer-token') {
-      req.profile = {
-        id: 2,
-        uid: 'customer-1',
-        email: 'customer@example.com',
-        displayName: 'Customer One',
-        role: 'customer',
-      };
-      next();
-      return;
+vi.mock('../src/server/auth.ts', async () => {
+  const { createTokenAuthMock } = await import('./helpers/auth-mock.ts');
+  return createTokenAuthMock(
+    {
+      'customer-token': { id: 2, uid: 'customer-1', email: 'customer@example.com', displayName: 'Customer One', role: 'customer' },
+      'admin-token': { id: 1, uid: 'admin-1', email: 'admin@example.com', displayName: 'Super Admin', role: 'admin' },
     }
-    if (req.headers.authorization === 'Bearer admin-token') {
-      req.profile = {
-        id: 1,
-        uid: 'admin-1',
-        email: 'admin@example.com',
-        displayName: 'Super Admin',
-        role: 'admin',
-      };
-      next();
-      return;
-    }
-    res.status(401).json({ error: 'Authentication required.' });
-  },
-  requireAdmin: (req: any, res: any, next: any) => {
-    if (req.headers.authorization === 'Bearer admin-token') {
-      req.profile = {
-        id: 1,
-        uid: 'admin-1',
-        email: 'admin@example.com',
-        displayName: 'Super Admin',
-        role: 'admin',
-      };
-      next();
-      return;
-    }
-    if (req.headers.authorization === 'Bearer customer-token') {
-      res.status(403).json({ error: 'Administrator privileges required.' });
-      return;
-    }
-    res.status(401).json({ error: 'Authentication required.' });
-  },
-}));
+  );
+});
 
 vi.mock('../src/server/services/change-requests.ts', async () => {
   const { DomainError } = await import('../src/server/services/qr-codes.ts');
@@ -171,25 +133,14 @@ vi.mock('../src/server/services/analytics.ts', () => ({
   }),
 }));
 
-import { createApiRouter } from '../src/server/app.ts';
+import { startAppServer } from './helpers/app-server.ts';
 
 describe('Change requests, scan analytics, and printable insert sheet PDF', () => {
   let server: http.Server;
   let baseUrl: string;
 
   beforeAll(async () => {
-    const app = express();
-    app.use(express.json());
-    app.use(createApiRouter());
-    await new Promise<void>((resolve) => {
-      server = app.listen(0, '127.0.0.1', () => {
-        const addr = server.address();
-        if (addr && typeof addr === 'object') {
-          baseUrl = `http://127.0.0.1:${addr.port}`;
-        }
-        resolve();
-      });
-    });
+    ({ server, baseUrl } = await startAppServer());
   });
 
   afterAll(async () => {

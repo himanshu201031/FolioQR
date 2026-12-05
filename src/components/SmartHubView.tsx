@@ -18,7 +18,7 @@ import {
   Star,
   Youtube,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import type { HubLinkType, SmartHubThemePreset } from '../lib/validation/qr.ts';
 import type { PublicSmartHubDto } from '../types/domain.ts';
 
@@ -207,7 +207,7 @@ export function SmartHubView({
           </p>
           {!embeddedPreview && (
             <Link
-              to="/"
+              href="/"
               className="mt-6 inline-flex items-center justify-center px-5 py-3 text-xs font-semibold text-[#0B0B0C] bg-[#68EF3F] hover:bg-[#56DC2E] rounded-xl transition-colors motion-reduce:transition-none"
             >
               Back to FolioQR
@@ -336,7 +336,7 @@ export function SmartHubView({
         <main className="grid grid-cols-1 sm:grid-cols-2 gap-3" aria-label="Business links">
           {!hasExplicitReviewLink && googleReviewUrl && (
             <Link
-              to={`/review/${encodeURIComponent(hub.publicCode)}`}
+              href={`/review/${encodeURIComponent(hub.publicCode)}`}
               className={`sm:col-span-2 flex items-center justify-between gap-3 w-full min-h-[60px] px-5 py-3.5 rounded-2xl ${theme.primaryBtnBg} ${theme.primaryBtnHover} ${theme.primaryBtnText} ${theme.focusRing} font-semibold transition-colors motion-reduce:transition-none`}
             >
               <span className="flex items-center gap-3 min-w-0">
@@ -383,7 +383,7 @@ export function SmartHubView({
               return (
                 <Link
                   key={link.id}
-                  to={`/review/${encodeURIComponent(hub.publicCode)}`}
+                  href={`/review/${encodeURIComponent(hub.publicCode)}`}
                   onClick={() => trackLinkClick(hub.publicCode, link.id, isPreview)}
                   className={`sm:col-span-2 flex items-center justify-between gap-3 w-full min-h-[60px] px-5 py-3.5 rounded-2xl ${theme.primaryBtnBg} ${theme.primaryBtnHover} ${theme.primaryBtnText} ${theme.focusRing} font-semibold transition-colors motion-reduce:transition-none`}
                 >
@@ -445,7 +445,7 @@ export function SmartHubView({
 
         <footer className="pt-2 text-center">
           <Link
-            to="/"
+            href="/"
             className={`inline-flex items-center gap-1.5 text-[11px] font-mono ${theme.mutedText} hover:opacity-100 opacity-75 ${theme.focusRing} rounded px-2 py-1`}
           >
             <QrCode className="w-3.5 h-3.5" aria-hidden="true" />

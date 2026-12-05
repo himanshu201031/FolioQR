@@ -100,3 +100,7 @@ export function acquireReviewSessionLock(sessionId: string): { allowed: boolean;
 export function releaseReviewSessionLock(sessionId: string): void {
   activeSessionJobs.delete(sessionId);
 }
+
+// Account sign-in & sign-up brute-force limiters
+export const loginRateLimiter = new SlidingWindowRateLimiter(10, 15 * 60 * 1000);
+export const signupRateLimiter = new SlidingWindowRateLimiter(10, 60 * 60 * 1000);

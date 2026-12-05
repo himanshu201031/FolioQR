@@ -1,4 +1,3 @@
-import express from 'express';
 import http from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -26,37 +25,15 @@ const generatorState = {
   nextQrId: 1,
 };
 
-vi.mock('../src/server/middleware/auth.ts', () => ({
-  optionalAuth: (_req: any, _res: any, next: any) => next(),
-  requireAuth: (req: any, res: any, next: any) => {
-    if (req.headers.authorization === 'Bearer customer-1-token') {
-      req.profile = {
-        id: 2,
-        uid: 'customer-1',
-        email: 'customer1@example.com',
-        displayName: 'Customer One',
-        role: 'customer',
-      };
-      next();
-      return;
+vi.mock('../src/server/auth.ts', async () => {
+  const { createTokenAuthMock } = await import('./helpers/auth-mock.ts');
+  return createTokenAuthMock(
+    {
+      'customer-1-token': { id: 2, uid: 'customer-1', email: 'customer1@example.com', displayName: 'Customer One', role: 'customer' },
+      'customer-2-token': { id: 3, uid: 'customer-2', email: 'customer2@example.com', displayName: 'Customer Two', role: 'customer' },
     }
-    if (req.headers.authorization === 'Bearer customer-2-token') {
-      req.profile = {
-        id: 3,
-        uid: 'customer-2',
-        email: 'customer2@example.com',
-        displayName: 'Customer Two',
-        role: 'customer',
-      };
-      next();
-      return;
-    }
-    res.status(401).json({ error: 'Authentication required.' });
-  },
-  requireAdmin: (_req: any, res: any) => {
-    res.status(403).json({ error: 'Administrator privileges required.' });
-  },
-}));
+  );
+});
 
 vi.mock('../src/server/services/templates.ts', async () => {
   const actual = await vi.importActual<typeof import('../src/server/services/templates.ts')>(
@@ -188,25 +165,14 @@ vi.mock('../src/server/services/qr-codes.ts', async () => {
   };
 });
 
-import { createApiRouter } from '../src/server/app.ts';
+import { startAppServer } from './helpers/app-server.ts';
 
 describe('Dynamic QR Code Generator batch workflow & combined print exports', () => {
   let server: http.Server;
   let baseUrl: string;
 
   beforeAll(async () => {
-    const app = express();
-    app.use(express.json());
-    app.use(createApiRouter());
-    await new Promise<void>((resolve) => {
-      server = app.listen(0, '127.0.0.1', () => {
-        const addr = server.address();
-        if (addr && typeof addr === 'object') {
-          baseUrl = `http://127.0.0.1:${addr.port}`;
-        }
-        resolve();
-      });
-    });
+    ({ server, baseUrl } = await startAppServer());
   });
 
   afterAll(async () => {

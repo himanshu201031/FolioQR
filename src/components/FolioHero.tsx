@@ -46,7 +46,7 @@ import {
   type ReactNode,
   type SVGProps,
 } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 
 function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
@@ -1706,7 +1706,7 @@ export function FolioNavbar({ isSignedIn, workspacePath }: FolioNavbarProps) {
               {/* Centered FolioQR Brand Lockup */}
               <div className="flex justify-center shrink-0 mx-1 lg:mx-2">
                 <Link
-                  to="/"
+                  href="/"
                   aria-label="FolioQR home"
                   className="group flex items-center gap-2 text-white whitespace-nowrap"
                 >
@@ -1723,7 +1723,7 @@ export function FolioNavbar({ isSignedIn, workspacePath }: FolioNavbarProps) {
 
                 <div className="flex items-center gap-3 pl-4 border-l border-white/[0.12] shrink-0">
                   <Link
-                    to={isSignedIn ? workspacePath : '/login'}
+                    href={isSignedIn ? workspacePath : '/login'}
                     className="folio-flip inline-flex h-9 items-center rounded-xl bg-[#68EF3F] px-3.5 text-xs font-semibold text-[#0B0B0C] transition-colors hover:bg-[#56DC2E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#68EF3F] whitespace-nowrap shrink-0"
                   >
                     <FlipLabel className="gap-1.5">
@@ -1737,7 +1737,7 @@ export function FolioNavbar({ isSignedIn, workspacePath }: FolioNavbarProps) {
               {/* Mobile Right Action */}
               <div className="md:hidden flex items-center shrink-0">
                 <Link
-                  to={isSignedIn ? workspacePath : '/login'}
+                  href={isSignedIn ? workspacePath : '/login'}
                   className="inline-flex h-8 items-center rounded-xl bg-[#68EF3F] px-3 text-xs font-semibold text-[#0B0B0C] hover:bg-[#56DC2E] transition-colors whitespace-nowrap"
                 >
                   {isSignedIn ? 'Workspace' : 'Sign In'}
@@ -1810,7 +1810,7 @@ export function FolioNavbar({ isSignedIn, workspacePath }: FolioNavbarProps) {
               })}
               <div className="h-px bg-white/[0.12] my-2" />
               <Link
-                to={isSignedIn ? workspacePath : '/login'}
+                href={isSignedIn ? workspacePath : '/login'}
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#68EF3F] text-[#0B0B0C] text-sm font-semibold hover:bg-[#56DC2E] transition-colors"
               >
@@ -1872,7 +1872,7 @@ const HeroCopy = ({
 
     <div {...riseDelay(0.38)} className="folio-rise mt-8 flex flex-wrap items-center gap-3">
       <Link
-        to={isSignedIn ? workspacePath : '/login'}
+        href={isSignedIn ? workspacePath : '/login'}
         className="folio-flip inline-flex h-12 items-center rounded-xl bg-[#68EF3F] px-6 text-sm font-semibold text-[#0B0B0C] shadow-xs transition-colors hover:bg-[#56DC2E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#68EF3F] sm:h-13"
       >
         <FlipLabel className="gap-2.5">

@@ -1,6 +1,8 @@
+'use client';
+
 import { Activity, QrCode, TrendingUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { useDashboardEntrance } from '../lib/animations.ts';
 import { apiFetch } from '../lib/api.ts';
 import { CATEGORY_LABELS, type QrCategory } from '../lib/validation/qr.ts';
@@ -35,7 +37,7 @@ export function AnalyticsPanel(props: { mode: 'admin' | 'customer' }) {
     setError(null);
     const endpoint =
       mode === 'admin' ? `/api/admin/analytics?days=${days}` : `/api/analytics?days=${days}`;
-    apiFetch<AnalyticsSummaryDto>(endpoint, { requireAuth: true })
+    apiFetch<AnalyticsSummaryDto>(endpoint)
       .then(setData)
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load analytics.'))
       .finally(() => setLoading(false));
@@ -206,7 +208,7 @@ export function AnalyticsPanel(props: { mode: 'admin' | 'customer' }) {
                     <tr key={qr.id} data-animate="row" className="hover:bg-white/[0.04] transition-colors">
                       <td className="py-3 px-4 font-mono font-semibold tabular-nums">
                         <Link
-                          to={mode === 'admin' ? `/admin/qr-codes/${qr.id}` : `/dashboard/qr-codes/${qr.id}`}
+                          href={mode === 'admin' ? `/admin/qr-codes/${qr.id}` : `/dashboard/qr-codes/${qr.id}`}
                           className="text-[#68EF3F] hover:underline"
                         >
                           {qr.publicCode}

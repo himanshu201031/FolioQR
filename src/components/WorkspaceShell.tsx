@@ -1,3 +1,5 @@
+'use client';
+
 import {
   BarChart3,
   Building2,
@@ -21,9 +23,9 @@ import {
 } from 'lucide-react';
 import { LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '../context/AuthContext.tsx';
-import { prefetchRoute } from '../lib/routePrefetch.ts';
 
 interface NavItem {
   label: string;
@@ -65,17 +67,12 @@ export function WorkspaceShell(props: {
 }) {
   const { mode, breadcrumb, action, children } = props;
   const { profile, logout } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const reduceMotion = useReducedMotion() ?? false;
 
   const navItems = mode === 'admin' ? ADMIN_NAV : CUSTOMER_NAV;
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/');
-  };
 
   const renderNavLinks = (layoutPrefix: string) => (
     <nav className="space-y-1 px-3 py-4" aria-label="Workspace navigation">
@@ -83,14 +80,12 @@ export function WorkspaceShell(props: {
         const Icon = item.icon;
         const active =
           item.to === '/admin' || item.to === '/dashboard'
-            ? location.pathname === item.to
-            : location.pathname.startsWith(item.to);
+            ? pathname === item.to
+            : pathname.startsWith(item.to);
         return (
           <Link
             key={item.to}
-            to={item.to}
-            onMouseEnter={() => prefetchRoute(item.to)}
-            onFocus={() => prefetchRoute(item.to)}
+            href={item.to}
             onClick={() => setMobileMenuOpen(false)}
             className={`relative flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors whitespace-nowrap ${
               active
@@ -123,7 +118,7 @@ export function WorkspaceShell(props: {
         <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#070709] border-r border-white/[0.12]">
           <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.12]">
             <Link
-              to="/"
+              href="/"
               className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white whitespace-nowrap"
             >
               <span className="grid size-7 place-items-center rounded-lg bg-[#68EF3F] text-[#0B0B0C]">
@@ -141,7 +136,7 @@ export function WorkspaceShell(props: {
           <div className="p-4 border-t border-white/[0.12] space-y-3 bg-[#0B0B0E]">
             {profile?.role === 'admin' && (
               <Link
-                to={mode === 'admin' ? '/dashboard' : '/admin'}
+                href={mode === 'admin' ? '/dashboard' : '/admin'}
                 className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[#68EF3F] bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] rounded-xl transition-colors whitespace-nowrap"
               >
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -156,7 +151,7 @@ export function WorkspaceShell(props: {
             </div>
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={logout}
               className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-white/70 hover:text-[#FF77B4] hover:bg-white/[0.06] rounded-xl transition-colors whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -174,7 +169,7 @@ export function WorkspaceShell(props: {
             />
             <aside className="relative w-64 max-w-full bg-[#070709] h-full flex flex-col border-r border-white/[0.12] z-10">
               <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.12]">
-                <Link to="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-white">
+                <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-white">
                   <span className="grid size-7 place-items-center rounded-lg bg-[#68EF3F] text-[#0B0B0C]">
                     <QrCode className="size-4" aria-hidden="true" />
                   </span>
@@ -193,7 +188,7 @@ export function WorkspaceShell(props: {
               <div className="p-4 border-t border-white/[0.12]">
                 <button
                   type="button"
-                  onClick={handleLogout}
+                  onClick={logout}
                   className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-white/75 hover:bg-white/[0.06] hover:text-[#FF77B4] rounded-xl"
                 >
                   <LogOut className="w-3.5 h-3.5" />

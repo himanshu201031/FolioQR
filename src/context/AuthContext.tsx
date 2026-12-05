@@ -1,32 +1,22 @@
-import {
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  type User,
-} from 'firebase/auth';
+'use client';
+
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { apiFetch } from '../lib/api.ts';
-import { auth, googleAuthProvider } from '../lib/firebase.ts';
+import { ApiError, apiFetch } from '../lib/api.ts';
 import type { UserProfileDto } from '../types/domain.ts';
 
 interface AuthContextValue {
-  firebaseUser: User | null;
   profile: UserProfileDto | null;
   loading: boolean;
   error: string | null;
-  signInWithGoogle: () => Promise<UserProfileDto | null>;
+  signInWithGoogle: (nextPath?: string | null) => void;
   signInWithEmail: (email: string, password: string) => Promise<UserProfileDto | null>;
   signUpWithEmail: (
     name: string,
@@ -73,160 +63,82 @@ function writeCachedProfile(profile: UserProfileDto | null): void {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function formatFirebaseAuthError(err: unknown): string {
-  const code =
-    typeof err === 'object' && err !== null && 'code' in err
-      ? String((err as { code?: unknown }).code)
-      : '';
-
-  switch (code) {
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return 'Incorrect email or password. Please check your credentials and try again.';
-    case 'auth/email-already-in-use':
-      return 'An account with this email already exists. Try signing in instead.';
-    case 'auth/invalid-email':
-      return 'Please enter a valid email address.';
-    case 'auth/weak-password':
-      return 'Password must be at least 6 characters long.';
-    case 'auth/too-many-requests':
-      return 'Too many attempts. Please wait a moment and try again.';
-    case 'auth/operation-not-allowed':
-      return 'Email/password sign-in is disabled for this project. Use Continue with Google.';
-    case 'auth/popup-closed-by-user':
-      return 'Google sign-in popup was closed before finishing.';
-    default:
-      return err instanceof Error ? err.message : 'Authentication failed. Please try again.';
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const initialCached = useMemo(() => readCachedProfile(), []);
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<UserProfileDto | null>(initialCached);
-  const [loading, setLoading] = useState<boolean>(initialCached === null);
+  const [profile, setProfile] = useState<UserProfileDto | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const inFlightSyncRef = useRef<{ uid: string; promise: Promise<UserProfileDto | null> } | null>(
-    null
-  );
 
-  const syncProfile = useCallback(async (user: User | null): Promise<UserProfileDto | null> => {
-    if (!user) {
-      inFlightSyncRef.current = null;
-      writeCachedProfile(null);
-      setProfile(null);
-      return null;
-    }
-
-    if (inFlightSyncRef.current && inFlightSyncRef.current.uid === user.uid) {
-      return inFlightSyncRef.current.promise;
-    }
-
-    const promise = (async () => {
-      try {
-        const data = await apiFetch<{ profile: UserProfileDto }>('/api/me', { requireAuth: true });
-        writeCachedProfile(data.profile);
-        setProfile(data.profile);
-        setError(null);
-        return data.profile;
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Unable to load account profile.';
-        setError(message);
-        writeCachedProfile(null);
-        setProfile(null);
-        return null;
-      } finally {
-        if (inFlightSyncRef.current?.uid === user.uid) {
-          inFlightSyncRef.current = null;
-        }
-      }
-    })();
-
-    inFlightSyncRef.current = { uid: user.uid, promise };
-    return promise;
-  }, []);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
-      if (!user) {
-        writeCachedProfile(null);
-        setProfile(null);
-        setLoading(false);
-        return;
-      }
-      await syncProfile(user);
-      setLoading(false);
-    });
-    return () => unsubscribe();
-  }, [syncProfile]);
-
-  const signInWithGoogle = useCallback(async (): Promise<UserProfileDto | null> => {
-    setError(null);
-    try {
-      const result = await signInWithPopup(auth, googleAuthProvider);
-      setFirebaseUser(result.user);
-      return syncProfile(result.user);
-    } catch (err) {
-      const message = formatFirebaseAuthError(err);
-      setError(message);
-      throw new Error(message);
-    }
-  }, [syncProfile]);
-
-  const signInWithEmail = useCallback(
-    async (email: string, password: string): Promise<UserProfileDto | null> => {
-      setError(null);
-      try {
-        const result = await signInWithEmailAndPassword(auth, email.trim(), password);
-        setFirebaseUser(result.user);
-        return syncProfile(result.user);
-      } catch (err) {
-        const message = formatFirebaseAuthError(err);
-        setError(message);
-        throw new Error(message);
-      }
-    },
-    [syncProfile]
-  );
-
-  const signUpWithEmail = useCallback(
-    async (name: string, email: string, password: string): Promise<UserProfileDto | null> => {
-      setError(null);
-      try {
-        const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        const trimmedName = name.trim();
-        if (trimmedName) {
-          await updateProfile(result.user, { displayName: trimmedName });
-          await result.user.getIdToken(true);
-        }
-        setFirebaseUser(result.user);
-        return syncProfile(result.user);
-      } catch (err) {
-        const message = formatFirebaseAuthError(err);
-        setError(message);
-        throw new Error(message);
-      }
-    },
-    [syncProfile]
-  );
-
-  const logout = useCallback(async () => {
-    await signOut(auth);
-    inFlightSyncRef.current = null;
-    writeCachedProfile(null);
-    setFirebaseUser(null);
-    setProfile(null);
+  const applyProfile = useCallback((next: UserProfileDto | null) => {
+    writeCachedProfile(next);
+    setProfile(next);
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    await syncProfile(auth.currentUser);
-  }, [syncProfile]);
+    try {
+      const data = await apiFetch<{ profile: UserProfileDto }>('/api/me');
+      applyProfile(data.profile);
+      setError(null);
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401)) {
+        setError(err instanceof Error ? err.message : 'Unable to load account profile.');
+      }
+      applyProfile(null);
+    }
+  }, [applyProfile]);
+
+  useEffect(() => {
+    const cached = readCachedProfile();
+    if (cached) {
+      setProfile(cached);
+      setLoading(false);
+    }
+    refreshProfile().finally(() => setLoading(false));
+  }, [refreshProfile]);
+
+  const authenticate = useCallback(
+    async (path: string, payload: unknown): Promise<UserProfileDto | null> => {
+      setError(null);
+      try {
+        const data = await apiFetch<{ profile: UserProfileDto }>(path, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        applyProfile(data.profile);
+        return data.profile;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Authentication failed. Please try again.';
+        setError(message);
+        throw new Error(message);
+      }
+    },
+    [applyProfile]
+  );
+
+  const signInWithGoogle = useCallback((nextPath?: string | null) => {
+    const query = nextPath ? `?next=${encodeURIComponent(nextPath)}` : '';
+    window.location.assign(`/api/auth/google${query}`);
+  }, []);
+
+  const signInWithEmail = useCallback(
+    (email: string, password: string) => authenticate('/api/auth/login', { email, password }),
+    [authenticate]
+  );
+
+  const signUpWithEmail = useCallback(
+    (name: string, email: string, password: string) =>
+      authenticate('/api/auth/signup', { name, email, password }),
+    [authenticate]
+  );
+
+  const logout = useCallback(async () => {
+    await apiFetch('/api/auth/logout', { method: 'POST' });
+    writeCachedProfile(null);
+    // Full reload so nothing from the signed-out account stays in memory.
+    window.location.assign('/');
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      firebaseUser,
       profile,
       loading,
       error,
@@ -236,17 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       refreshProfile,
     }),
-    [
-      firebaseUser,
-      profile,
-      loading,
-      error,
-      signInWithGoogle,
-      signInWithEmail,
-      signUpWithEmail,
-      logout,
-      refreshProfile,
-    ]
+    [profile, loading, error, signInWithGoogle, signInWithEmail, signUpWithEmail, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
